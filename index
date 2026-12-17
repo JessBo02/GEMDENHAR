@@ -1,0 +1,3060 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>UR5e · Cinemática Directa Denavit-Hartenberg | VR & MR · Anáhuac Querétaro</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Tipografías: Sharp Slab (con fallback web arquitectónico Roboto Slab) + Raleway + JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Raleway:wght@300;400;500;600;700&family=Roboto+Slab:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Iconografía Font Awesome 6 -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <!-- Three.js r128 (Soporte nativo WebXR VR y MR Passthrough) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <!-- Configuración personalizada de Tailwind con la paleta oficial -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            anahuac: {
+              orange: '#FF5900',
+              purpleDark: '#36294F',
+              black: '#000000',
+              gray: '#444444',
+              purpleLight: '#5d428c',
+              lilac: '#cdb9ef'
+            }
+          },
+          fontFamily: {
+            heading: ['"Sharp Slab"', '"Roboto Slab"', 'Georgia', 'serif'],
+            body: ['"Raleway"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* =========================================================================
+       VARIABLES DE IDENTIDAD VISUAL Y ESTILOS BASE
+       ========================================================================= */
+    :root {
+      --color-orange: #FF5900;
+      --color-purple-dark: #36294F;
+      --color-black: #000000;
+      --color-gray: #444444;
+      --color-purple-light: #5d428c;
+      --color-lilac: #cdb9ef;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--color-black);
+      color: #ffffff;
+      font-family: 'Raleway', sans-serif;
+    }
+
+    h1, h2, h3, h4, .font-slab {
+      font-family: 'Sharp Slab', 'Roboto Slab', Georgia, serif;
+    }
+
+    /* Contenedor 3D responsivo a pantalla completa */
+    #viewport-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      touch-action: none;
+    }
+
+    #viewport-container canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+    }
+
+    /* Superficies Glassmórficas con la paleta institucional */
+    .glass-panel {
+      background: rgba(16, 12, 26, 0.86);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(205, 185, 239, 0.22);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55);
+    }
+
+    .glass-card {
+      background: rgba(54, 41, 79, 0.52);
+      border: 1px solid rgba(205, 185, 239, 0.2);
+      transition: all 0.25s ease;
+    }
+
+    .glass-card:hover {
+      border-color: rgba(255, 89, 0, 0.65);
+      background: rgba(93, 66, 140, 0.45);
+    }
+
+    /* Scrollbar sutil y elegante */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(0, 0, 0, 0.35);
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #5d428c;
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: #FF5900;
+    }
+
+    /* Sliders articulares personalizados */
+    input[type="range"].joint-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #36294F 0%, #5d428c 100%);
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"].joint-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #FF5900;
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 10px rgba(255, 89, 0, 0.7);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    input[type="range"].joint-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.18);
+    }
+    input[type="range"].joint-slider::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #FF5900;
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 10px rgba(255, 89, 0, 0.7);
+      cursor: pointer;
+    }
+
+    /* Flashcards con giro 3D */
+    .flashcard-scene {
+      perspective: 1000px;
+    }
+    .flashcard-inner {
+      position: relative;
+      width: 100%;
+      min-height: 220px;
+      transition: transform 0.6s cubic-bezier(0.4, 0.2, 0.2, 1);
+      transform-style: preserve-3d;
+      cursor: pointer;
+    }
+    .flashcard-inner.is-flipped {
+      transform: rotateY(180deg);
+    }
+    .flashcard-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 1rem;
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .flashcard-back {
+      transform: rotateY(180deg);
+    }
+
+    /* Acordeones (listas desplegables tipo hamburguesa) */
+    .accordion-content {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.35s ease, opacity 0.25s ease;
+      opacity: 0;
+    }
+    .accordion-content.open {
+      max-height: 1400px;
+      opacity: 1;
+    }
+
+    /* Corchetes matemáticos para matrices 4x4 */
+    .matrix-bracket {
+      position: relative;
+      padding: 10px 14px;
+    }
+    .matrix-bracket::before,
+    .matrix-bracket::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 10px;
+      border: 2px solid #cdb9ef;
+    }
+    .matrix-bracket::before {
+      left: 0;
+      border-right: none;
+      border-radius: 6px 0 0 6px;
+    }
+    .matrix-bracket::after {
+      right: 0;
+      border-left: none;
+      border-radius: 0 6px 6px 0;
+    }
+
+    /* Animaciones de paneles deslizables */
+    .drawer-left {
+      transform: translateX(-105%);
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .drawer-left.open {
+      transform: translateX(0);
+    }
+    .drawer-right {
+      transform: translateX(105%);
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .drawer-right.open {
+      transform: translateX(0);
+    }
+
+    /* Pulso para indicadores activos */
+    @keyframes pulse-orange {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(255, 89, 0, 0.55); }
+      50% { box-shadow: 0 0 0 8px rgba(255, 89, 0, 0); }
+    }
+    .pulse-accent {
+      animation: pulse-orange 2.2s infinite;
+    }
+  </style>
+</head>
+<body class="bg-anahuac-black text-white select-none">
+
+  <!-- =========================================================================
+       VIEWPORT 3D / WEBXR (THREE.JS)
+       ========================================================================= -->
+  <div id="viewport-container" aria-label="Simulador 3D, VR y MR del robot UR5e"></div>
+
+  <!-- =========================================================================
+       BARRA SUPERIOR MINIMALISTA (HEADER INSTITUCIONAL + MODOS PC/VR/MR)
+       ========================================================================= -->
+  <header class="fixed top-0 left-0 right-0 z-30 p-2 sm:p-3 pointer-events-none">
+    <div class="max-w-[1600px] mx-auto glass-panel rounded-2xl px-3 py-2 flex items-center justify-between gap-2 pointer-events-auto">
+
+      <!-- Izquierda: Botón Hamburguesa + Identidad Anáhuac Querétaro -->
+      <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+        <button id="btn-toggle-left" class="w-10 h-10 rounded-xl bg-anahuac-purpleDark hover:bg-anahuac-orange text-white flex items-center justify-center transition-colors border border-anahuac-lilac/30 shrink-0" title="Abrir Módulos Instruccionales" aria-label="Menú de módulos">
+          <i class="fa-solid fa-bars text-base"></i>
+        </button>
+
+        <!-- Emblema geométrico inspirado en Anáhuac Querétaro (SVG Inline) -->
+        <div class="hidden sm:flex items-center justify-center w-9 h-9 rounded-xl bg-anahuac-orange/15 border border-anahuac-orange/60 shrink-0">
+          <svg viewBox="0 0 36 36" class="w-6 h-6" fill="none">
+            <rect x="18" y="3" width="10" height="10" rx="2" transform="rotate(45 18 3)" fill="#FF5900"/>
+            <rect x="26" y="11" width="9" height="9" rx="2" transform="rotate(45 26 11)" fill="#cdb9ef"/>
+            <rect x="10" y="11" width="9" height="9" rx="2" transform="rotate(45 10 11)" fill="#5d428c"/>
+            <rect x="18" y="19" width="10" height="10" rx="2" transform="rotate(45 18 19)" fill="#FF5900" opacity="0.85"/>
+          </svg>
+        </div>
+
+        <div class="truncate">
+          <div class="flex items-center gap-2">
+            <h1 class="font-heading text-sm sm:text-base md:text-lg font-bold tracking-tight text-white truncate">
+              UR5e · Cinemática Directa <span class="text-anahuac-orange">D-H</span>
+            </h1>
+            <span class="hidden lg:inline-block text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-anahuac-purpleLight/40 text-anahuac-lilac border border-anahuac-lilac/30">
+              6 GDL · Universal Robots
+            </span>
+          </div>
+          <p class="text-[11px] text-anahuac-lilac/85 truncate">
+            Universidad Anáhuac Querétaro · Ingeniería Mecatrónica
+          </p>
+        </div>
+      </div>
+
+      <!-- Derecha: Selector de Modos (PC / VR Quest 3 / MR Passthrough) + Panel Control -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <!-- Indicador Modo PC -->
+        <span id="badge-mode-pc" class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-anahuac-purpleDark/80 border border-anahuac-lilac/25 text-xs font-semibold text-anahuac-lilac">
+          <i class="fa-solid fa-desktop text-anahuac-orange"></i> PC 3D
+        </span>
+
+        <!-- Botón Realidad Virtual (Meta Quest 3) -->
+        <button id="btn-enter-vr" class="px-2.5 sm:px-3.5 py-2 rounded-xl bg-anahuac-purpleLight hover:bg-anahuac-orange text-white text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition-all border border-anahuac-lilac/35 shadow-md" title="Iniciar Realidad Virtual en Meta Quest 3">
+          <i class="fa-solid fa-vr-cardboard"></i>
+          <span class="hidden sm:inline">VR Quest 3</span>
+          <span class="sm:hidden">VR</span>
+        </button>
+
+        <!-- Botón Realidad Mixta (Meta Quest 3 Passthrough) -->
+        <button id="btn-enter-mr" class="px-2.5 sm:px-3.5 py-2 rounded-xl bg-anahuac-orange hover:bg-orange-500 text-white text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition-all shadow-md pulse-accent" title="Iniciar Realidad Mixta (Passthrough) en Meta Quest 3">
+          <i class="fa-solid fa-cubes"></i>
+          <span class="hidden sm:inline">MR Passthrough</span>
+          <span class="sm:hidden">MR</span>
+        </button>
+
+        <!-- Botón Panel Derecho (Sliders y Matrices) -->
+        <button id="btn-toggle-right" class="w-10 h-10 rounded-xl bg-anahuac-purpleDark hover:bg-anahuac-orange text-white flex items-center justify-center transition-colors border border-anahuac-lilac/30" title="Abrir Control Articular y Matrices" aria-label="Control del robot">
+          <i class="fa-solid fa-sliders text-base"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- =========================================================================
+       PANEL IZQUIERDO DESPLEGABLE (MENÚ HAMBURGUESA INSTRUCCIONAL)
+       ========================================================================= -->
+  <aside id="drawer-left" class="drawer-left open fixed top-16 sm:top-20 bottom-3 left-2 sm:left-3 w-[calc(100vw-1rem)] sm:w-[390px] z-20 glass-panel rounded-2xl flex flex-col overflow-hidden">
+
+    <!-- Cabecera del Menú de Módulos -->
+    <div class="px-4 py-3 bg-anahuac-purpleDark/90 border-b border-anahuac-lilac/20 flex items-center justify-between">
+      <div>
+        <h2 class="font-heading text-sm font-bold text-white flex items-center gap-2">
+          <i class="fa-solid fa-graduation-cap text-anahuac-orange"></i>
+          Laboratorio Instruccional D-H
+        </h2>
+        <p class="text-[11px] text-anahuac-lilac">Explora un módulo a la vez sin saturación</p>
+      </div>
+      <button id="btn-close-left" class="w-8 h-8 rounded-lg hover:bg-white/10 flex items-center justify-center text-anahuac-lilac" title="Ocultar menú">
+        <i class="fa-solid fa-chevron-left"></i>
+      </button>
+    </div>
+
+    <!-- Navegación rápida tipo píldoras -->
+    <div class="px-3 py-2 bg-black/40 border-b border-anahuac-gray/50 flex gap-1.5 overflow-x-auto custom-scroll shrink-0">
+      <button data-module="steps" class="mod-tab px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all bg-anahuac-orange text-white">
+        <i class="fa-solid fa-list-ol mr-1"></i>Pasos D-H
+      </button>
+      <button data-module="table" class="mod-tab px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all bg-anahuac-purpleDark/80 text-anahuac-lilac hover:bg-anahuac-purpleLight/70">
+        <i class="fa-solid fa-table mr-1"></i>Tabla UR5e
+      </button>
+      <button data-module="organizer" class="mod-tab px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all bg-anahuac-purpleDark/80 text-anahuac-lilac hover:bg-anahuac-purpleLight/70">
+        <i class="fa-solid fa-diagram-project mr-1"></i>Mapa D-H
+      </button>
+      <button data-module="flashcards" class="mod-tab px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all bg-anahuac-purpleDark/80 text-anahuac-lilac hover:bg-anahuac-purpleLight/70">
+        <i class="fa-solid fa-clone mr-1"></i>Flashcards
+      </button>
+      <button data-module="quiz" class="mod-tab px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all bg-anahuac-purpleDark/80 text-anahuac-lilac hover:bg-anahuac-purpleLight/70">
+        <i class="fa-solid fa-trophy mr-1"></i>Reto
+      </button>
+      <button data-module="xrguide" class="mod-tab px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all bg-anahuac-purpleDark/80 text-anahuac-lilac hover:bg-anahuac-purpleLight/70">
+        <i class="fa-solid fa-vr-cardboard mr-1"></i>Quest 3
+      </button>
+    </div>
+
+    <!-- Contenido Dinámico del Módulo Activo -->
+    <div id="left-module-body" class="flex-1 overflow-y-auto custom-scroll p-4 space-y-3">
+
+      <!-- ================= MÓDULO 1: PROCEDIMIENTO PASO A PASO ================= -->
+      <section id="mod-steps" class="module-section space-y-3">
+        <!-- Barra de progreso del procedimiento -->
+        <div class="glass-card rounded-xl p-3">
+          <div class="flex items-center justify-between text-xs mb-1.5">
+            <span class="font-semibold text-anahuac-lilac">Progreso del Algoritmo D-H</span>
+            <span id="step-progress-label" class="font-mono text-anahuac-orange font-bold">Paso 1 / 4</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-black/60 overflow-hidden">
+            <div id="step-progress-bar" class="h-full bg-gradient-to-r from-anahuac-purpleLight to-anahuac-orange transition-all duration-300" style="width: 25%"></div>
+          </div>
+        </div>
+
+        <!-- Tarjeta del Paso Activo -->
+        <div id="active-step-card" class="rounded-2xl bg-gradient-to-br from-anahuac-purpleDark/95 to-black/90 border border-anahuac-orange/60 p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <span id="step-badge" class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-anahuac-orange text-white">Fase 1</span>
+            <button id="btn-step-demo-pose" class="text-[11px] px-2.5 py-1 rounded-lg bg-anahuac-purpleLight/60 hover:bg-anahuac-orange text-white transition-colors">
+              <i class="fa-solid fa-eye mr-1"></i>Enfocar en 3D
+            </button>
+          </div>
+          <h3 id="step-title" class="font-heading text-base font-bold text-white leading-snug">
+            1. Asignación de Sistemas de Referencia
+          </h3>
+          <p id="step-desc" class="text-xs text-gray-200 leading-relaxed">
+            Todo comienza numerando la base fija como eslabón 0 y los 6 eslabones móviles del UR5e del 1 al 6. Sobre cada eje de giro de las 6 articulaciones rotativas se alinea el eje Z correspondiente.
+          </p>
+
+          <!-- Botón desplegable tipo hamburguesa para la lista detallada de reglas -->
+          <div class="border border-anahuac-lilac/25 rounded-xl overflow-hidden bg-black/40">
+            <button class="accordion-trigger w-full px-3 py-2.5 flex items-center justify-between text-xs font-semibold text-anahuac-lilac hover:bg-anahuac-purpleLight/30 transition-colors" data-target="step-rules-list">
+              <span><i class="fa-solid fa-bars-staggered text-anahuac-orange mr-2"></i>Ver reglas detalladas de esta fase</span>
+              <i class="fa-solid fa-chevron-down transition-transform duration-200"></i>
+            </button>
+            <div id="step-rules-list" class="accordion-content open px-3 pb-3">
+              <ul id="step-rules-ul" class="space-y-1.5 text-[11px] text-gray-200 pt-2 border-t border-anahuac-gray/50">
+                <!-- Poblado dinámicamente -->
+              </ul>
+            </div>
+          </div>
+
+          <!-- Fórmula destacada del paso -->
+          <div id="step-formula-box" class="rounded-xl bg-black/60 border border-anahuac-purpleLight/60 p-2.5 font-mono text-[11px] text-anahuac-lilac text-center">
+            {S₀} → {S₁} → {S₂} → {S₃} → {S₄} → {S₅} → {S₆} (TCP)
+          </div>
+
+          <!-- Navegación entre fases -->
+          <div class="flex items-center justify-between gap-2 pt-1">
+            <button id="btn-prev-step" class="flex-1 py-2 rounded-xl bg-anahuac-gray/60 hover:bg-anahuac-purpleLight text-xs font-semibold transition-colors">
+              <i class="fa-solid fa-arrow-left mr-1"></i>Anterior
+            </button>
+            <button id="btn-next-step" class="flex-1 py-2 rounded-xl bg-anahuac-orange hover:bg-orange-500 text-xs font-semibold transition-colors">
+              Siguiente<i class="fa-solid fa-arrow-right ml-1"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Lista desplegable tipo hamburguesa: Reglas completas D-H 1 a D-H 16 (Barrientos / Anáhuac) -->
+        <div class="glass-card rounded-xl overflow-hidden">
+          <button class="accordion-trigger w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-bold text-white" data-target="acc-dh16">
+            <span><i class="fa-solid fa-bars text-anahuac-orange mr-2"></i>Algoritmo Completo (D-H 1 a D-H 16)</span>
+            <i class="fa-solid fa-chevron-down text-anahuac-lilac transition-transform duration-200"></i>
+          </button>
+          <div id="acc-dh16" class="accordion-content px-3.5 pb-3">
+            <ol class="space-y-1.5 text-[11px] text-gray-200 pt-2 border-t border-anahuac-gray/60 list-decimal pl-4">
+              <li><b>D-H 1:</b> Numerar eslabones de 1 a 6; la base fija es el eslabón 0.</li>
+              <li><b>D-H 2:</b> Numerar articulaciones rotativas de 1 (Base) a 6 (Muñeca 3).</li>
+              <li><b>D-H 3:</b> Localizar el eje de giro de cada articulación del UR5e.</li>
+              <li><b>D-H 4:</b> Para <i>i</i>=0..5, situar el eje <b>z<sub>i</sub></b> sobre el eje de la articulación <i>i</i>+1.</li>
+              <li><b>D-H 5:</b> Situar el origen de {S<sub>0</sub>} sobre z<sub>0</sub> formando un sistema dextrógiro (x<sub>0</sub>, y<sub>0</sub>, z<sub>0</sub>).</li>
+              <li><b>D-H 6–7:</b> Situar {S<sub>i</sub>} en la intersección de z<sub>i</sub> con la normal común a z<sub>i-1</sub> y z<sub>i</sub>; definir <b>x<sub>i</sub></b> en esa normal.</li>
+              <li><b>D-H 8:</b> Completar <b>y<sub>i</sub></b> por regla de la mano derecha (y<sub>i</sub> = z<sub>i</sub> × x<sub>i</sub>).</li>
+              <li><b>D-H 9:</b> Situar {S<sub>6</sub>} en la brida/TCP con z<sub>6</sub> paralelo a z<sub>5</sub>.</li>
+              <li><b>D-H 10–13:</b> Extraer los 4 parámetros (<b>θ<sub>i</sub>, d<sub>i</sub>, a<sub>i</sub>, α<sub>i</sub></b>) por fila.</li>
+              <li><b>D-H 14:</b> Sustituir cada fila en la matriz homogénea general <b><sup>i-1</sup>A<sub>i</sub></b>.</li>
+              <li><b>D-H 15–16:</b> Post-multiplicar <b>T = <sup>0</sup>A<sub>1</sub>·<sup>1</sup>A<sub>2</sub>·<sup>2</sup>A<sub>3</sub>·<sup>3</sup>A<sub>4</sub>·<sup>4</sup>A<sub>5</sub>·<sup>5</sup>A<sub>6</sub></b> para obtener orientación R<sub>3×3</sub> y posición p<sub>3×1</sub>.</li>
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= MÓDULO 2: TABLA OFICIAL D-H UR5e ================= -->
+      <section id="mod-table" class="module-section hidden space-y-3">
+        <div class="glass-card rounded-xl p-3">
+          <h3 class="font-heading text-sm font-bold text-white mb-1">
+            Parámetros Oficiales UR5e (Universal Robots)
+          </h3>
+          <p class="text-[11px] text-anahuac-lilac leading-relaxed">
+            Haz clic en cualquier articulación para resaltar su eje <b>Z<sub>i-1</sub></b>, sus cotas físicas <b>a<sub>i</sub> / d<sub>i</sub></b> en el robot 3D y abrir su matriz <b><sup>i-1</sup>A<sub>i</sub></b>.
+          </p>
+        </div>
+
+        <!-- Tabla interactiva -->
+        <div class="rounded-xl overflow-hidden border border-anahuac-lilac/25 bg-black/55">
+          <table class="w-full text-center text-[11px]">
+            <thead class="bg-anahuac-purpleDark text-anahuac-lilac font-heading">
+              <tr>
+                <th class="py-2 px-1">Art. <i>i</i></th>
+                <th class="py-2 px-1">θ<sub>i</sub> [rad]</th>
+                <th class="py-2 px-1">d<sub>i</sub> [m]</th>
+                <th class="py-2 px-1">a<sub>i</sub> [m]</th>
+                <th class="py-2 px-1">α<sub>i</sub> [rad]</th>
+              </tr>
+            </thead>
+            <tbody id="dh-table-body" class="divide-y divide-anahuac-gray/50 font-mono">
+              <!-- Poblado dinámicamente -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Tarjeta de Información del Eslabón Seleccionado -->
+        <div id="joint-info-card" class="rounded-2xl bg-anahuac-purpleDark/75 border border-anahuac-orange/50 p-3.5 space-y-2">
+          <div class="flex items-center justify-between">
+            <span id="jcard-title" class="font-heading text-sm font-bold text-anahuac-orange">Articulación 1 · Base</span>
+            <span id="jcard-type" class="text-[10px] px-2 py-0.5 rounded-full bg-black/50 text-anahuac-lilac">Rotativa (R)</span>
+          </div>
+          <p id="jcard-desc" class="text-xs text-gray-200 leading-relaxed">
+            Gira todo el brazo alrededor del eje vertical Z₀. La altura d₁ = 0.1625 m eleva el origen del hombro, y el giro α₁ = +π/2 rota Z₁ para volverlo horizontal.
+          </p>
+          <div class="grid grid-cols-2 gap-2 pt-1 text-[11px] font-mono">
+            <div class="bg-black/45 rounded-lg p-2 border border-anahuac-gray/50">
+              <span class="text-anahuac-lilac block text-[10px]">Masa Eslabón (UR5e)</span>
+              <span id="jcard-mass" class="text-white font-bold">3.761 kg</span>
+            </div>
+            <div class="bg-black/45 rounded-lg p-2 border border-anahuac-gray/50">
+              <span class="text-anahuac-lilac block text-[10px]">Transformación</span>
+              <span id="jcard-matname" class="text-anahuac-orange font-bold">⁰A₁ (q₁)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Acordeón: ¿Por qué a₂ y a₃ son negativos en UR5e? -->
+        <div class="glass-card rounded-xl overflow-hidden">
+          <button class="accordion-trigger w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-bold text-white" data-target="acc-ur-note">
+            <span><i class="fa-solid fa-circle-info text-anahuac-orange mr-2"></i>Nota técnica: Signos en UR5e</span>
+            <i class="fa-solid fa-chevron-down text-anahuac-lilac transition-transform duration-200"></i>
+          </button>
+          <div id="acc-ur-note" class="accordion-content px-3.5 pb-3 text-[11px] text-gray-200 space-y-1.5">
+            <p class="pt-2 border-t border-anahuac-gray/60">
+              En la convención oficial de Universal Robots, <b>a₂ = -0.425 m</b> y <b>a₃ = -0.3922 m</b> son negativos porque en la postura cero (<b>q = 0</b>) el brazo extendido apunta hacia <b>-X₀</b>. Por ello, al girar <b>q₂ = -90°</b>, el brazo se levanta verticalmente hacia <b>+Z₀</b>.
+            </p>
+            <p>
+              Asimismo, los desplazamientos laterales del hombro y codo se compensan porque Z₁, Z₂ y Z₃ son paralelos, consolidándose en <b>d₄ = 0.1333 m</b>.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= MÓDULO 3: ORGANIZADOR GRÁFICO INTERACTIVO ================= -->
+      <section id="mod-organizer" class="module-section hidden space-y-3">
+        <div class="glass-card rounded-xl p-3">
+          <h3 class="font-heading text-sm font-bold text-white mb-1">
+            Organizador Gráfico: Cadena Cinemática D-H
+          </h3>
+          <p class="text-[11px] text-anahuac-lilac">
+            Toca cada bloque del flujo para desplegar su tarjeta conceptual y comprender las 4 transformaciones elementales.
+          </p>
+        </div>
+
+        <!-- Diagrama de flujo interactivo vertical -->
+        <div class="space-y-2">
+          <button class="org-node w-full text-left p-3 rounded-xl bg-anahuac-purpleDark/90 hover:bg-anahuac-purpleLight/70 border-l-4 border-anahuac-orange transition-all" data-node="input">
+            <div class="flex items-center justify-between">
+              <span class="font-heading text-xs font-bold text-white">1. Entrada: Espacio Articular</span>
+              <span class="font-mono text-[11px] text-anahuac-lilac">q = [θ₁, θ₂, θ₃, θ₄, θ₅, θ₆]ᵀ</span>
+            </div>
+          </button>
+
+          <div class="flex justify-center text-anahuac-orange text-xs"><i class="fa-solid fa-arrow-down"></i></div>
+
+          <!-- 4 Transformaciones Elementales en rejilla 2x2 -->
+          <div class="rounded-xl p-2.5 bg-black/50 border border-anahuac-lilac/30 space-y-2">
+            <p class="text-[10px] uppercase tracking-wider font-bold text-anahuac-lilac text-center">
+              2. Orden Estricto de las 4 Transformaciones (No Conmutativo)
+            </p>
+            <div class="grid grid-cols-2 gap-2">
+              <button class="org-node p-2.5 rounded-xl bg-anahuac-purpleDark/85 hover:bg-anahuac-orange/90 border border-anahuac-lilac/25 text-left transition-all" data-node="rotz">
+                <span class="block font-mono text-xs font-bold text-anahuac-orange">① Rot_z(θᵢ)</span>
+                <span class="text-[10px] text-gray-200">Giro en eje z<sub>i-1</sub></span>
+              </button>
+              <button class="org-node p-2.5 rounded-xl bg-anahuac-purpleDark/85 hover:bg-anahuac-orange/90 border border-anahuac-lilac/25 text-left transition-all" data-node="transz">
+                <span class="block font-mono text-xs font-bold text-anahuac-lilac">② Trans_z(dᵢ)</span>
+                <span class="text-[10px] text-gray-200">Desfase en z<sub>i-1</sub></span>
+              </button>
+              <button class="org-node p-2.5 rounded-xl bg-anahuac-purpleDark/85 hover:bg-anahuac-orange/90 border border-anahuac-lilac/25 text-left transition-all" data-node="transx">
+                <span class="block font-mono text-xs font-bold text-anahuac-lilac">③ Trans_x(aᵢ)</span>
+                <span class="text-[10px] text-gray-200">Longitud en x<sub>i</sub></span>
+              </button>
+              <button class="org-node p-2.5 rounded-xl bg-anahuac-purpleDark/85 hover:bg-anahuac-orange/90 border border-anahuac-lilac/25 text-left transition-all" data-node="rotx">
+                <span class="block font-mono text-xs font-bold text-anahuac-orange">④ Rot_x(αᵢ)</span>
+                <span class="text-[10px] text-gray-200">Torsión en x<sub>i</sub></span>
+              </button>
+            </div>
+          </div>
+
+          <div class="flex justify-center text-anahuac-orange text-xs"><i class="fa-solid fa-arrow-down"></i></div>
+
+          <button class="org-node w-full text-left p-3 rounded-xl bg-anahuac-purpleDark/90 hover:bg-anahuac-purpleLight/70 border-l-4 border-anahuac-lilac transition-all" data-node="product">
+            <div class="flex items-center justify-between">
+              <span class="font-heading text-xs font-bold text-white">3. Post-Multiplicación Matricial</span>
+              <span class="font-mono text-[11px] text-anahuac-orange">T = ⁰A₁·¹A₂·²A₃·³A₄·⁴A₅·⁵A₆</span>
+            </div>
+          </button>
+
+          <div class="flex justify-center text-anahuac-orange text-xs"><i class="fa-solid fa-arrow-down"></i></div>
+
+          <button class="org-node w-full text-left p-3 rounded-xl bg-gradient-to-r from-anahuac-orange/85 to-anahuac-purpleLight/90 border border-white/20 transition-all" data-node="output">
+            <div class="flex items-center justify-between">
+              <span class="font-heading text-xs font-bold text-white">4. Salida: Pose del TCP {S₆}</span>
+              <span class="font-mono text-[11px] text-white">R₃ₓ₃ + p(x, y, z)</span>
+            </div>
+          </button>
+        </div>
+
+        <!-- Tarjeta de Información Dinámica del Organizador -->
+        <div id="org-detail-card" class="rounded-2xl bg-black/70 border border-anahuac-orange/60 p-3.5 space-y-2">
+          <div class="flex items-center gap-2">
+            <i class="fa-solid fa-lightbulb text-anahuac-orange"></i>
+            <h4 id="org-detail-title" class="font-heading text-xs font-bold text-white">Selecciona cualquier bloque superior</h4>
+          </div>
+          <p id="org-detail-body" class="text-[11px] text-gray-200 leading-relaxed">
+            La matriz homogénea <sup>i-1</sup>A<sub>i</sub> siempre se construye mediante el producto ordenado T(z,θᵢ)·T(0,0,dᵢ)·T(aᵢ,0,0)·T(x,αᵢ). Cambiar el orden altera completamente la posición final del robot.
+          </p>
+          <div id="org-detail-math" class="font-mono text-[11px] text-anahuac-lilac bg-anahuac-purpleDark/70 rounded-lg p-2 text-center">
+            <sup>i-1</sup>A<sub>i</sub> = Rot<sub>z</sub>(θᵢ) · Trans<sub>z</sub>(dᵢ) · Trans<sub>x</sub>(aᵢ) · Rot<sub>x</sub>(αᵢ)
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= MÓDULO 4: FLASHCARDS INTERACTIVAS 3D ================= -->
+      <section id="mod-flashcards" class="module-section hidden space-y-3">
+        <div class="flex items-center justify-between glass-card rounded-xl px-3 py-2.5">
+          <div>
+            <h3 class="font-heading text-sm font-bold text-white">Flashcards de Dominio D-H</h3>
+            <p class="text-[11px] text-anahuac-lilac">Toca la tarjeta para girar y verificar</p>
+          </div>
+          <span id="fc-counter" class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-anahuac-orange text-white">1 / 8</span>
+        </div>
+
+        <!-- Tarjeta 3D Flippable -->
+        <div class="flashcard-scene">
+          <div id="flashcard-inner" class="flashcard-inner">
+            <!-- Cara Frontal (Pregunta) -->
+            <div class="flashcard-face bg-gradient-to-br from-anahuac-purpleDark to-anahuac-purpleLight border-2 border-anahuac-lilac/40 shadow-xl">
+              <div class="flex items-center justify-between">
+                <span id="fc-tag" class="text-[10px] uppercase tracking-wider font-bold px-2 py-0.5 rounded-full bg-black/40 text-anahuac-lilac">Concepto Clave</span>
+                <i class="fa-solid fa-rotate text-anahuac-orange text-sm"></i>
+              </div>
+              <p id="fc-question" class="font-heading text-sm sm:text-base font-bold text-white text-center leading-snug my-3">
+                ¿Cuál es el significado geométrico del parámetro αᵢ en Denavit-Hartenberg?
+              </p>
+              <div class="text-center text-[11px] text-anahuac-lilac/90">
+                <i class="fa-solid fa-hand-pointer mr-1"></i>Toca para revelar la respuesta
+              </div>
+            </div>
+
+            <!-- Cara Posterior (Respuesta) -->
+            <div class="flashcard-face flashcard-back bg-gradient-to-br from-black via-anahuac-purpleDark to-black border-2 border-anahuac-orange shadow-xl">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] uppercase tracking-wider font-bold px-2 py-0.5 rounded-full bg-anahuac-orange text-white">Respuesta</span>
+                <i class="fa-solid fa-check-double text-anahuac-lilac text-sm"></i>
+              </div>
+              <p id="fc-answer" class="text-xs text-gray-100 leading-relaxed text-center my-2">
+                Es el ángulo de torsión entre los ejes z_{i-1} y z_i medido alrededor del eje x_i usando la regla de la mano derecha. En el UR5e vale +π/2 (J1, J4), -π/2 (J5) o 0 (J2, J3, J6).
+              </p>
+              <div id="fc-hint" class="font-mono text-[10px] text-anahuac-lilac bg-white/5 rounded-lg p-1.5 text-center">
+                Rot_x(αᵢ) alinea z_{i-1} con z_i
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Controles de Flashcards -->
+        <div class="flex items-center gap-2">
+          <button id="btn-fc-prev" class="flex-1 py-2.5 rounded-xl bg-anahuac-purpleDark hover:bg-anahuac-purpleLight text-xs font-semibold transition-colors">
+            <i class="fa-solid fa-chevron-left mr-1"></i>Anterior
+          </button>
+          <button id="btn-fc-shuffle" class="px-3.5 py-2.5 rounded-xl bg-anahuac-gray/70 hover:bg-anahuac-orange text-xs font-semibold transition-colors" title="Mezclar tarjetas">
+            <i class="fa-solid fa-shuffle"></i>
+          </button>
+          <button id="btn-fc-next" class="flex-1 py-2.5 rounded-xl bg-anahuac-orange hover:bg-orange-500 text-xs font-semibold transition-colors">
+            Siguiente<i class="fa-solid fa-chevron-right ml-1"></i>
+          </button>
+        </div>
+      </section>
+
+      <!-- ================= MÓDULO 5: RETO PRÁCTICO Y QUIZ ================= -->
+      <section id="mod-quiz" class="module-section hidden space-y-3">
+        <!-- Reto Espacial 3D en el Robot -->
+        <div class="rounded-2xl bg-gradient-to-br from-anahuac-orange/25 to-anahuac-purpleDark/90 border border-anahuac-orange/60 p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="font-heading text-sm font-bold text-white flex items-center gap-2">
+              <i class="fa-solid fa-crosshairs text-anahuac-orange"></i>Reto Espacial TCP
+            </h3>
+            <span id="challenge-status" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-black/50 text-anahuac-lilac">Inactivo</span>
+          </div>
+          <p class="text-[11px] text-gray-200 leading-relaxed">
+            Activa un objetivo 3D en el espacio de trabajo del UR5e y ajusta <b>θ₁–θ₆</b> hasta posicionar el TCP a menos de <b>45 mm</b> del blanco.
+          </p>
+          <div id="challenge-telemetry" class="hidden grid grid-cols-2 gap-2 font-mono text-[11px]">
+            <div class="bg-black/50 rounded-lg p-2">
+              <span class="text-anahuac-lilac text-[10px] block">Objetivo (mm)</span>
+              <span id="target-xyz-label" class="text-white font-bold">0, 0, 0</span>
+            </div>
+            <div class="bg-black/50 rounded-lg p-2">
+              <span class="text-anahuac-lilac text-[10px] block">Error Euclidiano</span>
+              <span id="target-error-label" class="text-anahuac-orange font-bold">--- mm</span>
+            </div>
+          </div>
+          <button id="btn-toggle-challenge" class="w-full py-2 rounded-xl bg-anahuac-orange hover:bg-orange-500 text-xs font-bold text-white transition-colors">
+            <i class="fa-solid fa-play mr-1.5"></i>Iniciar / Nuevo Objetivo 3D
+          </button>
+        </div>
+
+        <!-- Mini Quiz Conceptual D-H -->
+        <div class="glass-card rounded-2xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="font-heading text-sm font-bold text-white">Verificación Rápida</h3>
+            <span id="quiz-score" class="font-mono text-xs text-anahuac-orange font-bold">0 / 4</span>
+          </div>
+          <p id="quiz-question" class="text-xs font-semibold text-white leading-snug">
+            Cargando pregunta...
+          </p>
+          <div id="quiz-options" class="space-y-1.5">
+            <!-- Opciones generadas dinámicamente -->
+          </div>
+          <div id="quiz-feedback" class="hidden text-[11px] p-2.5 rounded-xl bg-black/60 border border-anahuac-lilac/30"></div>
+          <button id="btn-quiz-next" class="hidden w-full py-2 rounded-xl bg-anahuac-purpleLight hover:bg-anahuac-orange text-xs font-semibold text-white transition-colors">
+            Siguiente Pregunta <i class="fa-solid fa-arrow-right ml-1"></i>
+          </button>
+        </div>
+      </section>
+
+      <!-- ================= MÓDULO 6: GUÍA META QUEST 3 Y GITHUB ================= -->
+      <section id="mod-xrguide" class="module-section hidden space-y-3">
+        <div class="glass-card rounded-xl p-3.5 space-y-2">
+          <h3 class="font-heading text-sm font-bold text-white flex items-center gap-2">
+            <i class="fa-solid fa-vr-cardboard text-anahuac-orange"></i>Uso en Meta Quest 3 (VR y MR)
+          </h3>
+          <p class="text-[11px] text-gray-200 leading-relaxed">
+            Esta aplicación utiliza el estándar abierto <b>WebXR</b> compatible nativamente con <b>Meta Quest Browser</b> sin instalar APKs.
+          </p>
+        </div>
+
+        <!-- Acordeón 1: Publicar en GitHub Pages -->
+        <div class="glass-card rounded-xl overflow-hidden">
+          <button class="accordion-trigger w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-bold text-white" data-target="acc-gh">
+            <span><i class="fa-brands fa-github text-anahuac-orange mr-2"></i>1. Publicar en GitHub Pages (HTTPS)</span>
+            <i class="fa-solid fa-chevron-down text-anahuac-lilac transition-transform duration-200"></i>
+          </button>
+          <div id="acc-gh" class="accordion-content open px-3.5 pb-3 text-[11px] text-gray-200 space-y-1.5">
+            <ol class="list-decimal pl-4 pt-2 border-t border-anahuac-gray/50 space-y-1">
+              <li>Crea un repositorio público en GitHub (ej. <code class="text-anahuac-lilac">ur5e-dh-xr</code>).</li>
+              <li>Sube este archivo renombrado como <code class="text-anahuac-lilac">index.html</code>.</li>
+              <li>Ve a <b>Settings → Pages → Branch: main</b> y guarda.</li>
+              <li>Abre la URL <code class="text-anahuac-orange">https://tu-usuario.github.io/ur5e-dh-xr/</code> desde el navegador de tus <b>Meta Quest 3</b> (WebXR exige HTTPS).</li>
+            </ol>
+          </div>
+        </div>
+
+        <!-- Acordeón 2: Controles dentro de VR y MR -->
+        <div class="glass-card rounded-xl overflow-hidden">
+          <button class="accordion-trigger w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-bold text-white" data-target="acc-q3controls">
+            <span><i class="fa-solid fa-gamepad text-anahuac-orange mr-2"></i>2. Controles en Meta Quest 3</span>
+            <i class="fa-solid fa-chevron-down text-anahuac-lilac transition-transform duration-200"></i>
+          </button>
+          <div id="acc-q3controls" class="accordion-content px-3.5 pb-3 text-[11px] text-gray-200 space-y-1.5">
+            <ul class="pt-2 border-t border-anahuac-gray/50 space-y-1.5">
+              <li><b class="text-anahuac-orange">Modo VR:</b> Te sitúa dentro del laboratorio virtual Anáhuac con el UR5e a escala 1:1.</li>
+              <li><b class="text-anahuac-orange">Modo MR (Passthrough):</b> Oculta el entorno virtual y proyecta el UR5e holográfico y su panel matemático sobre tu mesa real.</li>
+              <li><b class="text-anahuac-lilac">Rayo Láser + Gatillo (o Pinch):</b> Apunta al Panel Holográfico 3D para cambiar pasos D-H, mover θ₁–θ₆, alternar ejes o escalar el robot.</li>
+              <li><b class="text-anahuac-lilac">Joysticks Touch Plus:</b> Gira la base del UR5e o ajusta la altura/profundidad del pedestal en MR.</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Botón de vista previa del Panel 3D XR en PC -->
+        <button id="btn-preview-xrpanel" class="w-full py-2.5 rounded-xl bg-anahuac-purpleLight hover:bg-anahuac-orange text-xs font-bold text-white transition-colors border border-anahuac-lilac/30">
+          <i class="fa-solid fa-cube mr-1.5"></i>Mostrar / Ocultar Panel 3D XR en PC
+        </button>
+      </section>
+
+    </div>
+  </aside>
+
+  <!-- =========================================================================
+       PANEL DERECHO DESPLEGABLE (CONTROL ARTICULAR + MATRICES 4x4 EN VIVO)
+       ========================================================================= -->
+  <aside id="drawer-right" class="drawer-right open fixed top-16 sm:top-20 bottom-3 right-2 sm:right-3 w-[calc(100vw-1rem)] sm:w-[375px] z-20 glass-panel rounded-2xl flex flex-col overflow-hidden">
+
+    <!-- Pestañas del Panel Derecho -->
+    <div class="px-3 py-2.5 bg-anahuac-purpleDark/90 border-b border-anahuac-lilac/20 flex items-center justify-between gap-2">
+      <div class="flex gap-1.5 flex-1">
+        <button data-rtab="joints" class="rtab-btn flex-1 py-1.5 px-2 rounded-xl text-xs font-bold bg-anahuac-orange text-white transition-all">
+          <i class="fa-solid fa-sliders mr-1"></i>Articulaciones
+        </button>
+        <button data-rtab="matrices" class="rtab-btn flex-1 py-1.5 px-2 rounded-xl text-xs font-bold bg-black/40 text-anahuac-lilac hover:bg-anahuac-purpleLight/50 transition-all">
+          <i class="fa-solid fa-border-all mr-1"></i>Matrices 4×4
+        </button>
+      </div>
+      <button id="btn-close-right" class="w-8 h-8 rounded-lg hover:bg-white/10 flex items-center justify-center text-anahuac-lilac shrink-0" title="Ocultar panel derecho">
+        <i class="fa-solid fa-chevron-right"></i>
+      </button>
+    </div>
+
+    <!-- Cuerpo del Panel Derecho -->
+    <div class="flex-1 overflow-y-auto custom-scroll p-3.5 space-y-3">
+
+      <!-- ================= TAB 1: SLIDERS DE ARTICULACIONES ================= -->
+      <div id="rtab-joints" class="rtab-section space-y-3">
+        <!-- Presets rápidos + Animación -->
+        <div class="grid grid-cols-2 gap-1.5">
+          <button data-preset="home" class="preset-btn py-1.5 px-2 rounded-xl bg-anahuac-purpleDark hover:bg-anahuac-orange text-[11px] font-semibold border border-anahuac-lilac/25 transition-colors">
+            <i class="fa-solid fa-house mr-1 text-anahuac-lilac"></i>Home UR5e
+          </button>
+          <button data-preset="zero" class="preset-btn py-1.5 px-2 rounded-xl bg-anahuac-purpleDark hover:bg-anahuac-orange text-[11px] font-semibold border border-anahuac-lilac/25 transition-colors">
+            <i class="fa-solid fa-0 mr-1 text-anahuac-lilac"></i>Cero D-H
+          </button>
+          <button data-preset="upright" class="preset-btn py-1.5 px-2 rounded-xl bg-anahuac-purpleDark hover:bg-anahuac-orange text-[11px] font-semibold border border-anahuac-lilac/25 transition-colors">
+            <i class="fa-solid fa-arrows-up-down mr-1 text-anahuac-lilac"></i>Vertical
+          </button>
+          <button id="btn-demo-anim" class="py-1.5 px-2 rounded-xl bg-anahuac-purpleLight/70 hover:bg-anahuac-orange text-[11px] font-semibold border border-anahuac-lilac/30 transition-colors">
+            <i class="fa-solid fa-play mr-1"></i>Animación
+          </button>
+        </div>
+
+        <!-- Contenedor de 6 sliders generados dinámicamente -->
+        <div id="joints-sliders-container" class="space-y-2.5"></div>
+
+        <!-- Menú desplegable tipo hamburguesa para Opciones de Visualización 3D -->
+        <div class="glass-card rounded-xl overflow-hidden">
+          <button class="accordion-trigger w-full px-3 py-2 flex items-center justify-between text-xs font-bold text-anahuac-lilac" data-target="acc-vis-opts">
+            <span><i class="fa-solid fa-bars text-anahuac-orange mr-2"></i>Capas Visuales 3D</span>
+            <i class="fa-solid fa-chevron-down transition-transform duration-200"></i>
+          </button>
+          <div id="acc-vis-opts" class="accordion-content open px-3 pb-3 pt-1 space-y-2 text-xs">
+            <label class="flex items-center justify-between cursor-pointer pt-1 border-t border-anahuac-gray/50">
+              <span class="text-gray-200">Sistemas D-H {S₀–S₆}</span>
+              <input id="chk-frames" type="checkbox" checked class="accent-[#FF5900] w-4 h-4 rounded" />
+            </label>
+            <label class="flex items-center justify-between cursor-pointer">
+              <span class="text-gray-200">Cotas Geométricas (aᵢ, dᵢ)</span>
+              <input id="chk-dims" type="checkbox" checked class="accent-[#FF5900] w-4 h-4 rounded" />
+            </label>
+            <label class="flex items-center justify-between cursor-pointer">
+              <span class="text-gray-200">Trazo Trayectoria TCP</span>
+              <input id="chk-trail" type="checkbox" class="accent-[#FF5900] w-4 h-4 rounded" />
+            </label>
+            <label class="flex items-center justify-between cursor-pointer">
+              <span class="text-gray-200">Panel Holográfico 3D (XR)</span>
+              <input id="chk-xrpanel" type="checkbox" class="accent-[#FF5900] w-4 h-4 rounded" />
+            </label>
+            <button id="btn-clear-trail" class="w-full mt-1 py-1.5 rounded-lg bg-black/50 hover:bg-anahuac-gray text-[11px] text-anahuac-lilac transition-colors">
+              <i class="fa-solid fa-eraser mr-1"></i>Limpiar Trazo TCP
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= TAB 2: MATRICES DE TRANSFORMACIÓN EN VIVO ================= -->
+      <div id="rtab-matrices" class="rtab-section hidden space-y-3">
+        <!-- Selector desplegable de matriz a inspeccionar -->
+        <div class="space-y-1.5">
+          <label for="matrix-selector" class="text-[11px] font-semibold text-anahuac-lilac flex items-center justify-between">
+            <span><i class="fa-solid fa-bars text-anahuac-orange mr-1.5"></i>Seleccionar Matriz Homogénea</span>
+            <span class="font-mono text-[10px] text-gray-400">4 × 4</span>
+          </label>
+          <select id="matrix-selector" class="w-full rounded-xl bg-anahuac-purpleDark border border-anahuac-lilac/35 px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-anahuac-orange">
+            <option value="T_0_6">T = ⁰A₆ (Global Base → TCP)</option>
+            <option value="A_1">⁰A₁ (Eslabón 1 · Base)</option>
+            <option value="A_2">¹A₂ (Eslabón 2 · Hombro)</option>
+            <option value="A_3">²A₃ (Eslabón 3 · Codo)</option>
+            <option value="A_4">³A₄ (Eslabón 4 · Muñeca 1)</option>
+            <option value="A_5">⁴A₅ (Eslabón 5 · Muñeca 2)</option>
+            <option value="A_6">⁵A₆ (Eslabón 6 · Muñeca 3)</option>
+            <option value="T_0_2">⁰A₂ = ⁰A₁·¹A₂ (Acumulada)</option>
+            <option value="T_0_3">⁰A₃ = ⁰A₁·¹A₂·²A₃ (Acumulada)</option>
+            <option value="T_0_4">⁰A₄ (Acumulada hasta Muñeca 1)</option>
+            <option value="T_0_5">⁰A₅ (Acumulada hasta Muñeca 2)</option>
+          </select>
+        </div>
+
+        <!-- Visor Numérico 4x4 con códigos de color (Rotación vs Traslación) -->
+        <div class="rounded-2xl bg-black/75 border border-anahuac-purpleLight/60 p-3 space-y-2">
+          <div class="flex items-center justify-between text-[11px]">
+            <span id="matrix-display-title" class="font-heading font-bold text-white">T = ⁰A₆</span>
+            <div class="flex items-center gap-2 text-[10px]">
+              <span class="flex items-center gap-1 text-anahuac-lilac"><span class="w-2 h-2 rounded-full bg-anahuac-purpleLight inline-block"></span>R₃ₓ₃</span>
+              <span class="flex items-center gap-1 text-anahuac-orange"><span class="w-2 h-2 rounded-full bg-anahuac-orange inline-block"></span>p₃ₓ₁ [m]</span>
+            </div>
+          </div>
+
+          <div class="matrix-bracket">
+            <div id="matrix-grid-values" class="grid grid-cols-4 gap-1 font-mono text-[11px] text-center">
+              <!-- 16 celdas actualizadas en tiempo real -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Telemetría TCP (Posición y Orientación Euler ZYX) -->
+        <div class="rounded-2xl bg-anahuac-purpleDark/70 border border-anahuac-lilac/25 p-3 space-y-2">
+          <h4 class="font-heading text-xs font-bold text-white flex items-center justify-between">
+            <span>Localización del Extremo (TCP)</span>
+            <span class="text-[10px] font-mono text-anahuac-lilac">Respecto a {S₀}</span>
+          </h4>
+          <div class="grid grid-cols-3 gap-1.5 font-mono text-center">
+            <div class="bg-black/55 rounded-xl p-2 border-t-2 border-red-500">
+              <span class="text-[10px] text-gray-400 block">pₓ [mm]</span>
+              <span id="tcp-x" class="text-xs font-bold text-white">0.0</span>
+            </div>
+            <div class="bg-black/55 rounded-xl p-2 border-t-2 border-green-500">
+              <span class="text-[10px] text-gray-400 block">pᵧ [mm]</span>
+              <span id="tcp-y" class="text-xs font-bold text-white">0.0</span>
+            </div>
+            <div class="bg-black/55 rounded-xl p-2 border-t-2 border-blue-500">
+              <span class="text-[10px] text-gray-400 block">p_z [mm]</span>
+              <span id="tcp-z" class="text-xs font-bold text-white">0.0</span>
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5 font-mono text-center">
+            <div class="bg-black/40 rounded-lg p-1.5">
+              <span class="text-[9px] text-anahuac-lilac block">Roll (X)</span>
+              <span id="tcp-roll" class="text-[11px] text-white">0.0°</span>
+            </div>
+            <div class="bg-black/40 rounded-lg p-1.5">
+              <span class="text-[9px] text-anahuac-lilac block">Pitch (Y)</span>
+              <span id="tcp-pitch" class="text-[11px] text-white">0.0°</span>
+            </div>
+            <div class="bg-black/40 rounded-lg p-1.5">
+              <span class="text-[9px] text-anahuac-lilac block">Yaw (Z)</span>
+              <span id="tcp-yaw" class="text-[11px] text-white">0.0°</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Fórmula Simbólica General D-H (desplegable) -->
+        <div class="glass-card rounded-xl overflow-hidden">
+          <button class="accordion-trigger w-full px-3 py-2 flex items-center justify-between text-xs font-bold text-white" data-target="acc-symbolic">
+            <span><i class="fa-solid fa-square-root-variable text-anahuac-orange mr-2"></i>Fórmula Simbólica <sup>i-1</sup>A<sub>i</sub></span>
+            <i class="fa-solid fa-chevron-down text-anahuac-lilac transition-transform duration-200"></i>
+          </button>
+          <div id="acc-symbolic" class="accordion-content px-2.5 pb-3">
+            <div class="pt-2 border-t border-anahuac-gray/50">
+              <div class="matrix-bracket bg-black/50 rounded-lg">
+                <div class="grid grid-cols-4 gap-1 font-mono text-[9.5px] text-center text-anahuac-lilac">
+                  <div>Cθᵢ</div><div>-CαᵢSθᵢ</div><div>SαᵢSθᵢ</div><div class="text-anahuac-orange">aᵢCθᵢ</div>
+                  <div>Sθᵢ</div><div>CαᵢCθᵢ</div><div>-SαᵢCθᵢ</div><div class="text-anahuac-orange">aᵢSθᵢ</div>
+                  <div>0</div><div>Sαᵢ</div><div>Cαᵢ</div><div class="text-anahuac-orange">dᵢ</div>
+                  <div class="text-gray-400">0</div><div class="text-gray-400">0</div><div class="text-gray-400">0</div><div class="text-gray-400">1</div>
+                </div>
+              </div>
+              <p id="symbolic-note" class="text-[10px] text-gray-300 mt-2 text-center">
+                Donde C = cos y S = sin. Referencia: Barrientos Ec. [4.7] y Universal Robots.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </aside>
+
+  <!-- =========================================================================
+       HUD INFERIOR COMPACTO (TELEMETRÍA RÁPIDA + LEYENDA DE EJES RGB)
+       ========================================================================= -->
+  <div class="fixed bottom-3 left-1/2 -translate-x-1/2 z-10 pointer-events-none hidden md:flex items-center gap-3">
+    <div class="glass-panel rounded-full px-4 py-1.5 flex items-center gap-4 text-[11px] pointer-events-auto">
+      <div class="flex items-center gap-2 font-mono">
+        <span class="text-anahuac-lilac font-semibold">Ejes D-H:</span>
+        <span class="text-red-400 font-bold">X</span>
+        <span class="text-green-400 font-bold">Y</span>
+        <span class="text-blue-400 font-bold">Z</span>
+      </div>
+      <span class="text-anahuac-gray">|</span>
+      <div class="font-mono text-gray-200">
+        TCP: <span id="hud-tcp-mini" class="text-anahuac-orange font-bold">X:0 Y:0 Z:0 mm</span>
+      </div>
+      <span class="text-anahuac-gray">|</span>
+      <span class="text-gray-400"><i class="fa-solid fa-computer-mouse mr-1"></i>Arrastra: Rotar · Rueda: Zoom</span>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL PERSONALIZADO (SIN alert() NI confirm()) Y NOTIFICACIONES TOAST
+       ========================================================================= -->
+  <div id="custom-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="glass-panel rounded-2xl max-w-md w-full p-5 border border-anahuac-orange/60 space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-anahuac-orange/20 border border-anahuac-orange text-anahuac-orange flex items-center justify-center shrink-0">
+            <i id="modal-icon" class="fa-solid fa-vr-cardboard"></i>
+          </div>
+          <h3 id="modal-title" class="font-heading text-base font-bold text-white">Información WebXR</h3>
+        </div>
+        <button id="btn-modal-close" class="text-anahuac-lilac hover:text-white p-1">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <div id="modal-body" class="text-xs text-gray-200 leading-relaxed space-y-2"></div>
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button id="btn-modal-secondary" class="hidden px-3.5 py-2 rounded-xl bg-anahuac-purpleLight hover:bg-anahuac-purpleDark text-xs font-semibold text-white transition-colors">
+          Previsualizar Panel 3D XR
+        </button>
+        <button id="btn-modal-ok" class="px-4 py-2 rounded-xl bg-anahuac-orange hover:bg-orange-500 text-xs font-bold text-white transition-colors">
+          Entendido
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Flotante -->
+  <div id="toast-box" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300">
+    <div class="glass-panel rounded-xl px-4 py-2 border border-anahuac-orange text-xs font-semibold text-white flex items-center gap-2 shadow-2xl">
+      <i class="fa-solid fa-circle-check text-anahuac-orange"></i>
+      <span id="toast-msg">Listo</span>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       LÓGICA DE SIMULACIÓN 3D, CINEMÁTICA D-H UR5e, WEBXR (VR/MR) E INTERFAZ
+       ========================================================================= -->
+  <script>
+    'use strict';
+
+    /* =========================================================================
+       1. DATOS OFICIALES UNIVERSAL ROBOTS UR5e (DENAVIT-HARTENBERG ESTÁNDAR)
+       Referencia oficial:
+       https://www.universal-robots.com/articles/ur/application-installation/dh-parameters-for-calculations-of-kinematics-and-dynamics/
+       ========================================================================= */
+    const UR5E_DH = [
+      {
+        i: 1, name: 'Base (J1)', d: 0.1625, a: 0.0, alpha: Math.PI / 2, alphaLabel: '+π/2',
+        mass: '3.761 kg',
+        desc: 'Articulación rotativa vertical (eje Z₀). Eleva el hombro a d₁ = 0.1625 m y gira el plano de trabajo α₁ = +90° para alinear Z₁ horizontalmente.'
+      },
+      {
+        i: 2, name: 'Hombro (J2)', d: 0.0, a: -0.4250, alpha: 0.0, alphaLabel: '0',
+        mass: '8.058 kg',
+        desc: 'Mueve el brazo superior de longitud a₂ = -0.425 m. Al tener α₂ = 0°, los ejes Z₁ y Z₂ son estrictamente paralelos.'
+      },
+      {
+        i: 3, name: 'Codo (J3)', d: 0.0, a: -0.3922, alpha: 0.0, alphaLabel: '0',
+        mass: '2.846 kg',
+        desc: 'Articula el antebrazo de longitud a₃ = -0.3922 m manteniendo paralelismo (α₃ = 0°) con el eje del hombro.'
+      },
+      {
+        i: 4, name: 'Muñeca 1 (J4)', d: 0.1333, a: 0.0, alpha: Math.PI / 2, alphaLabel: '+π/2',
+        mass: '1.370 kg',
+        desc: 'Consolida el desplazamiento lateral neto d₄ = 0.1333 m a lo largo de Z₃ y rota α₄ = +π/2 para orientar el eje Z₄ de la muñeca 2.'
+      },
+      {
+        i: 5, name: 'Muñeca 2 (J5)', d: 0.0997, a: 0.0, alpha: -Math.PI / 2, alphaLabel: '-π/2',
+        mass: '1.300 kg',
+        desc: 'Desplaza d₅ = 0.0997 m sobre Z₄ y aplica torsión negativa α₅ = -π/2 para orientar el eje final Z₅ hacia la herramienta.'
+      },
+      {
+        i: 6, name: 'Muñeca 3 / TCP (J6)', d: 0.0996, a: 0.0, alpha: 0.0, alphaLabel: '0',
+        mass: '0.365 kg',
+        desc: 'Giro axial final de la brida ISO (Tool Flange) situada a d₆ = 0.0996 m desde el cruce de la muñeca 2.'
+      }
+    ];
+
+    /* Posturas predefinidas (en grados) */
+    const PRESETS = {
+      home:    [0, -75, 95, -110, -90, 0],
+      zero:    [0, 0, 0, 0, 0, 0],
+      upright: [0, -90, 0, -90, 0, 0]
+    };
+
+    /* Contenido de las 4 Fases del Procedimiento D-H */
+    const PROCEDURE_STEPS = [
+      {
+        badge: 'Fase 1 · D-H 1 a D-H 9',
+        title: '1. Asignación de Sistemas de Referencia {S₀}–{S₆}',
+        desc: 'Establecemos 7 sistemas cartesianos dextrógiros (X rojo, Y verde, Z azul) desde la base fija {S₀} hasta la brida final {S₆} del UR5e.',
+        rules: [
+          'La base fija es el eslabón 0; los 6 cuerpos móviles se numeran 1..6.',
+          'Cada eje Z_{i-1} coincide exactamente con el eje de giro de la articulación i.',
+          'El eje X_i se traza sobre la normal común entre Z_{i-1} y Z_i (a lo largo del brazo en J2 y J3).',
+          'Y_i se determina siempre con la regla de la mano derecha (Y_i = Z_i × X_i).'
+        ],
+        formula: '{S₀} (Base) → {S₁} → {S₂} → {S₃} → {S₄} → {S₅} → {S₆} (TCP)',
+        pose: [0, -75, 95, -110, -90, 0],
+        highlightJoint: 0
+      },
+      {
+        badge: 'Fase 2 · D-H 10 a D-H 13',
+        title: '2. Identificación de los 4 Parámetros D-H',
+        desc: 'Medimos la geometría entre cada par de sistemas consecutivos {S_{i-1}} y {S_i}. En el UR5e todas las articulaciones son rotativas, por lo que θ_i es la única variable articular.',
+        rules: [
+          'θ_i (variable): Ángulo de giro alrededor de Z_{i-1} para hacer paralelos X_{i-1} y X_i.',
+          'd_i (constante): Desplazamiento a lo largo de Z_{i-1} (d₁=0.1625, d₄=0.1333, d₅=0.0997, d₆=0.0996 m).',
+          'a_i (constante): Longitud del eslabón sobre X_i (a₂=-0.425 m, a₃=-0.3922 m).',
+          'α_i (constante): Torsión alrededor de X_i entre Z_{i-1} y Z_i (+π/2 en J1 y J4; -π/2 en J5).'
+        ],
+        formula: 'Fila i = [ θᵢ (var) ,  dᵢ [m] ,  aᵢ [m] ,  αᵢ [rad] ]',
+        pose: [0, 0, 0, 0, 0, 0],
+        highlightJoint: 2
+      },
+      {
+        badge: 'Fase 3 · D-H 14',
+        title: '3. Matrices Homogéneas Individuales ⁱ⁻¹Aᵢ',
+        desc: 'Cada fila de la tabla D-H se sustituye en la matriz estándar 4×4 resultado de 4 transformaciones sucesivas: Rot_z(θᵢ) · Trans_z(dᵢ) · Trans_x(aᵢ) · Rot_x(αᵢ).',
+        rules: [
+          '⁰A₁ eleva el sistema en d₁ y gira Z₁ 90° respecto a Z₀.',
+          '¹A₂ y ²A₃ actúan en el plano vertical del brazo con α=0° (cos α=1, sin α=0).',
+          '³A₄, ⁴A₅ y ⁵A₆ configuran la muñeca de 3 GDL que orienta el efector final.',
+          'Abre la pestaña "Matrices 4×4" a la derecha para ver cada matriz actualizarse en vivo.'
+        ],
+        formula: 'ⁱ⁻¹Aᵢ = T(z, θᵢ) · T(0, 0, dᵢ) · T(aᵢ, 0, 0) · T(x, αᵢ)',
+        pose: [25, -60, 85, -115, -90, 20],
+        highlightJoint: 4
+      },
+      {
+        badge: 'Fase 4 · D-H 15 y D-H 16',
+        title: '4. Matriz Global T = ⁰A₆ y Pose del TCP',
+        desc: 'Post-multiplicamos las 6 matrices en estricto orden secuencial. La matriz resultante T describe completamente dónde está y hacia dónde apunta la herramienta del UR5e.',
+        rules: [
+          'La submatriz superior izquierda (3×3) es la Matriz de Rotación R = [n, o, a].',
+          'La columna 4 (3×1) contiene el vector cartesiano p = [pₓ, pᵧ, p_z]ᵀ del TCP en metros.',
+          'La fila inferior [0, 0, 0, 1] preserva las coordenadas homogéneas sin perspectiva.',
+          'Prueba en el Reto Espacial alcanzar un punto objetivo usando solo las 6 articulaciones.'
+        ],
+        formula: 'T = ⁰A₆ = ⁰A₁ · ¹A₂ · ²A₃ · ³A₄ · ⁴A₅ · ⁵A₆ = [ R₃ₓ₃  p₃ₓ₁ ; 0  1 ]',
+        pose: [35, -55, 80, -115, -90, 45],
+        highlightJoint: 6
+      }
+    ];
+
+    /* Tarjetas del Organizador Gráfico */
+    const ORG_NODES = {
+      input: {
+        title: 'Entrada: Vector de Coordenadas Articulares (q)',
+        body: 'El controlador del UR5e lee los 6 encoders absolutos de cada motor. En cinemática directa estos 6 ángulos θ₁..θ₆ son datos conocidos y constituyen nuestra entrada.',
+        math: 'q = [ θ₁, θ₂, θ₃, θ₄, θ₅, θ₆ ]ᵀ ∈ ℝ⁶'
+      },
+      rotz: {
+        title: '① Rotación alrededor de z_{i-1} un ángulo θᵢ',
+        body: 'Gira el sistema previo {S_{i-1}} sobre su eje de articulación z_{i-1} hasta dejar paralelos los ejes x_{i-1} y x_i. Es el parámetro variable en las 6 juntas rotativas del UR5e.',
+        math: 'Rot_z(θᵢ) = [ Cθ  -Sθ  0  0 ; Sθ  Cθ  0  0 ; 0  0  1  0 ; 0  0  0  1 ]'
+      },
+      transz: {
+        title: '② Traslación a lo largo de z_{i-1} una distancia dᵢ',
+        body: 'Desplaza el origen a lo largo del eje de la articulación previa hasta el cruce con la normal común x_i. En UR5e define alturas y desfases de muñeca (d₁, d₄, d₅, d₆).',
+        math: 'Trans_z(dᵢ) = [ 1 0 0 0 ; 0 1 0 0 ; 0 0 1 dᵢ ; 0 0 0 1 ]'
+      },
+      transx: {
+        title: '③ Traslación a lo largo de xᵢ una distancia aᵢ',
+        body: 'Desplaza el origen por la línea normal común x_i desde z_{i-1} hasta z_i. Representa la longitud física efectiva de los eslabones principales del UR5e (a₂=-0.425 m, a₃=-0.3922 m).',
+        math: 'Trans_x(aᵢ) = [ 1 0 0 aᵢ ; 0 1 0 0 ; 0 0 1 0 ; 0 0 0 1 ]'
+      },
+      rotx: {
+        title: '④ Rotación alrededor de xᵢ un ángulo αᵢ',
+        body: 'Aplica la torsión necesaria sobre el eje x_i para alinear el eje z_{i-1} con la dirección del nuevo eje z_i. En el UR5e introduce giros de ±90° entre planos de movimiento.',
+        math: 'Rot_x(αᵢ) = [ 1 0 0 0 ; 0 Cα -Sα 0 ; 0 Sα Cα 0 ; 0 0 0 1 ]'
+      },
+      product: {
+        title: 'Post-Multiplicación de Matrices Homogéneas',
+        body: 'Porque cada sistema {S_i} se define respecto al sistema móvil inmediatamente anterior {S_{i-1}}, las matrices se post-multiplican de izquierda a derecha. El producto matricial NO es conmutativo.',
+        math: 'T = ⁰A₆ = ⁰A₁ · ¹A₂ · ²A₃ · ³A₄ · ⁴A₅ · ⁵A₆'
+      },
+      output: {
+        title: 'Salida: Localización Cartesiana del Efector Final (TCP)',
+        body: 'Obtenemos la posición exacta (pₓ, pᵧ, p_z) en metros y la orientación espacial (vectores ortonormales n, o, a o ángulos Euler Roll-Pitch-Yaw) de la brida respecto a la base {S₀}.',
+        math: 'TCP = ( pₓ(q), pᵧ(q), p_z(q), Roll, Pitch, Yaw )'
+      }
+    };
+
+    /* Flashcards Universitarias (8 tarjetas) */
+    const FLASHCARDS = [
+      {
+        tag: 'Parámetro θᵢ',
+        q: 'En el robot UR5e (6 articulaciones rotativas), ¿qué parámetro D-H es la variable articular en las 6 filas?',
+        a: 'El ángulo θᵢ (theta) en las 6 articulaciones (θ₁ a θ₆). Los parámetros dᵢ, aᵢ y αᵢ son constantes geométricas fijas del robot.',
+        hint: 'Rotativa → θᵢ variable | Prismática → dᵢ variable'
+      },
+      {
+        tag: 'Parámetro αᵢ',
+        q: '¿Qué representa geométricamente el ángulo de torsión αᵢ y sobre qué eje se mide?',
+        a: 'Es el ángulo de giro necesario para alinear el eje z_{i-1} con z_i, medido en un plano perpendicular al eje x_i aplicando la regla de la mano derecha.',
+        hint: 'En UR5e: α₁=+90°, α₄=+90°, α₅=-90°, resto 0°'
+      },
+      {
+        tag: 'Orden D-H',
+        q: '¿Cuál es el orden exacto de las 4 transformaciones elementales en la matriz estándar ⁱ⁻¹Aᵢ?',
+        a: '1) Rotación z(θᵢ), 2) Traslación z(dᵢ), 3) Traslación x(aᵢ) y 4) Rotación x(αᵢ). Alterar este orden invalida el resultado por no conmutatividad.',
+        hint: 'Mnemotecnia: Z-Z-X-X → (θ, d, a, α)'
+      },
+      {
+        tag: 'Geometría UR5e',
+        q: 'En los parámetros oficiales del UR5e, ¿por qué a₂ = -0.425 m y a₃ = -0.3922 m tienen signo negativo?',
+        a: 'Porque en la postura cero (q = 0), el brazo se extiende en dirección -X₀. Así, cuando q₂ = -90° (-π/2 rad), el brazo apunta verticalmente hacia arriba (+Z₀).',
+        hint: 'Prueba el botón "Cero D-H" y luego "Vertical"'
+      },
+      {
+        tag: 'Matriz Homogénea',
+        q: '¿Qué representan las 4 submatrices dentro de una matriz de transformación homogénea T de 4×4?',
+        a: 'Superior izquierda: Rotación R₃ₓ₃; Superior derecha: Vector de Traslación p₃ₓ₁; Inferior izquierda: Perspectiva [0 0 0]; Inferior derecha: Escalado [1].',
+        hint: 'En robótica rígida: f₁ₓ₃ = [0,0,0] y w = 1'
+      },
+      {
+        tag: 'Ejes de Referencia',
+        q: 'Según la regla D-H 4, ¿dónde se coloca el eje Zᵢ para cada eslabón i = 0..n-1?',
+        a: 'El eje Zᵢ se sitúa siempre coincidiendo con el eje de movimiento (eje de giro en el UR5e) de la articulación siguiente i+1.',
+        hint: 'Z₀ → Eje J1 | Z₁ → Eje J2 | ... | Z₅ → Eje J6'
+      },
+      {
+        tag: 'Posición Cero UR5e',
+        q: '¿Cuál es la coordenada pₓ exacta del UR5e cuando todas sus articulaciones están en 0°?',
+        a: 'pₓ = a₂ + a₃ = -0.425 + (-0.3922) = -0.8172 m (-817.2 mm), ya que ambos eslabones quedan completamente alineados sobre el eje X₀.',
+        hint: 'Alcance principal = |a₂| + |a₃| = 817.2 mm'
+      },
+      {
+        tag: 'Post-Multiplicación',
+        q: '¿Por qué en el algoritmo D-H se post-multiplican las matrices (⁰A₁·¹A₂·...·⁵A₆) en vez de pre-multiplicarlas?',
+        a: 'Porque cada transformación ⁱ⁻¹Aᵢ está expresada respecto al sistema de referencia MÓVIL anterior {S_{i-1}}, no respecto al sistema fijo {S₀}.',
+        hint: 'Sistema móvil → Post-multiplicar | Sistema fijo → Pre-multiplicar'
+      }
+    ];
+
+    /* Preguntas del Quiz Conceptual */
+    const QUIZ_DATA = [
+      {
+        q: 'En el UR5e, si q = [0°, -90°, 0°, -90°, 0°, 0°] (brazo completamente vertical), ¿cuál es la altura aproximada p_z del TCP?',
+        options: ['0.425 m', '0.817 m', '1.079 m (d₁ + |a₂| + |a₃| + d₅)', '0.1625 m'],
+        correct: 2,
+        exp: '¡Correcto! d₁(0.1625) + |a₂|(0.425) + |a₃|(0.3922) + d₅(0.0997) = 1.0794 m.'
+      },
+      {
+        q: '¿Qué ocurre si intercambiamos el orden de Rot_z(θᵢ) y Trans_x(aᵢ) al construir ⁱ⁻¹Aᵢ?',
+        options: [
+          'El resultado es idéntico por propiedad conmutativa.',
+          'Cambia la matriz resultante porque el producto matricial no es conmutativo.',
+          'Solo cambia el signo del ángulo αᵢ.',
+          'Únicamente se modifica la última fila [0 0 0 1].'
+        ],
+        correct: 1,
+        exp: '¡Exacto! Las transformaciones homogéneas 3D no conmutan; respetar Z(θ)→Z(d)→X(a)→X(α) es indispensable.'
+      },
+      {
+        q: '¿En qué columna de la matriz global T = ⁰A₆ se leen directamente las coordenadas cartesianas (pₓ, pᵧ, p_z) del TCP?',
+        options: ['Primera columna (vector n)', 'Segunda columna (vector o)', 'Tercera columna (vector a)', 'Cuarta columna (vector p)'],
+        correct: 3,
+        exp: '¡Correcto! Los elementos T[0][3], T[1][3] y T[2][3] entregan el vector de posición del extremo en metros.'
+      },
+      {
+        q: '¿Cuál es el valor oficial del desplazamiento d₄ (muñeca 1) del cobot UR5e según Universal Robots?',
+        options: ['0.1333 m', '0.4250 m', '0.0000 m', '0.1625 m'],
+        correct: 0,
+        exp: '¡Muy bien! En el UR5e oficial, d₄ = 0.1333 m (133.3 mm), mientras que d₁ = 0.1625 m y |a₂| = 0.425 m.'
+      }
+    ];
+
+    /* =========================================================================
+       2. ESTADO GLOBAL DE LA APLICACIÓN
+       ========================================================================= */
+    const state = {
+      jointsDeg: [...PRESETS.home],
+      selectedJoint: 0,           // 0 = ninguno, 1..6 = resaltado
+      activeStep: 0,              // 0..3
+      activeModule: 'steps',
+      activeMatrixKey: 'T_0_6',
+      showFrames: true,
+      showDims: true,
+      showTrail: false,
+      showXRPanelOnPC: false,
+      isDemoAnimating: false,
+      demoTime: 0,
+      xrMode: 'pc',               // 'pc' | 'vr' | 'mr'
+      robotScale: 1.0,
+      // Flashcards
+      fcIndex: 0,
+      fcFlipped: false,
+      fcDeck: [...FLASHCARDS],
+      // Quiz
+      quizIndex: 0,
+      quizScore: 0,
+      quizAnswered: false,
+      // Reto Espacial 3D
+      challengeActive: false,
+      challengeTargetLocal: new THREE.Vector3(0.35, -0.25, 0.45),
+      challengeSolved: false,
+      // Caché cinemática
+      matricesA: [],              // [A1..A6] THREE.Matrix4
+      matricesT: []               // [T0..T6] THREE.Matrix4 (T0 = I)
+    };
+
+    /* =========================================================================
+       3. MOTOR MATEMÁTICO DE CINEMÁTICA DIRECTA (DENAVIT-HARTENBERG ESTÁNDAR)
+       ========================================================================= */
+    function computeDHMatrix(thetaRad, d, a, alphaRad) {
+      const ct = Math.cos(thetaRad);
+      const st = Math.sin(thetaRad);
+      const ca = Math.cos(alphaRad);
+      const sa = Math.sin(alphaRad);
+
+      // THREE.Matrix4.set() recibe elementos en orden fila-mayor (row-major)
+      const m = new THREE.Matrix4();
+      m.set(
+        ct, -ca * st,  sa * st, a * ct,
+        st,  ca * ct, -sa * ct, a * st,
+        0,   sa,       ca,      d,
+        0,   0,        0,       1
+      );
+      return m;
+    }
+
+    function updateKinematicsMath() {
+      state.matricesA = [];
+      state.matricesT = [new THREE.Matrix4().identity()]; // T0 = I
+
+      let accum = new THREE.Matrix4().identity();
+      for (let idx = 0; idx < 6; idx++) {
+        const p = UR5E_DH[idx];
+        const thetaRad = THREE.MathUtils.degToRad(state.jointsDeg[idx]);
+        const Ai = computeDHMatrix(thetaRad, p.d, p.a, p.alpha);
+        state.matricesA.push(Ai);
+        accum = new THREE.Matrix4().multiplyMatrices(accum, Ai);
+        state.matricesT.push(accum);
+      }
+    }
+
+    /** Extrae ángulos Euler ZYX (Roll, Pitch, Yaw) en grados desde una Matrix4 */
+    function extractRPYDeg(mat4) {
+      const e = mat4.elements; // column-major en Three.js
+      const r11 = e[0], r21 = e[1], r31 = e[2];
+      const r32 = e[6], r33 = e[10];
+      const sy = Math.sqrt(r11 * r11 + r21 * r21);
+      let roll, pitch, yaw;
+      if (sy > 1e-6) {
+        roll  = Math.atan2(r32, r33);
+        pitch = Math.atan2(-r31, sy);
+        yaw   = Math.atan2(r21, r11);
+      } else {
+        roll  = Math.atan2(-e[9], e[5]);
+        pitch = Math.atan2(-r31, sy);
+        yaw   = 0;
+      }
+      return {
+        roll:  THREE.MathUtils.radToDeg(roll),
+        pitch: THREE.MathUtils.radToDeg(pitch),
+        yaw:   THREE.MathUtils.radToDeg(yaw)
+      };
+    }
+
+    /* =========================================================================
+       4. SÍNTESIS DE AUDIO SUTIL (WEB AUDIO API - SIN ARCHIVOS EXTERNOS)
+       ========================================================================= */
+    let audioCtx = null;
+    function playTone(freq = 520, duration = 0.08, type = 'sine', vol = 0.06) {
+      try {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          audioCtx = new AC();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) { /* Silenciar si el navegador bloquea audio */ }
+    }
+
+    /* =========================================================================
+       5. ESCENA 3D THREE.JS, ENTORNO DE LABORATORIO Y RÉPLICA EXACTA DEL UR5e
+       ========================================================================= */
+    let scene, camera, renderer, clock;
+    let labEnvironmentGroup, mrPlacementRing;
+    let robotRootGroup, robotBaseZUp;
+    let dhFrames = [];            // Grupos jerárquicos 0..6 con matrixAutoUpdate=false
+    let dhAxesHelpers = [];       // Ejes RGB + Etiquetas {S0..S6}
+    let jointHighlightMeshes = []; // Anillos/carcasas resaltables por articulación
+    let dimGuidesGroup;           // Cotas geométricas dinámicas a_i, d_i
+    let tcpTrailLine, tcpTrailPositions = [];
+    const MAX_TRAIL_POINTS = 260;
+    let challengeTargetMesh;
+
+    /* Cámara orbital personalizada (PC y Touch) */
+    const orbit = {
+      target: new THREE.Vector3(0, 1.15, 0),
+      theta: 0.72,
+      phi: 1.18,
+      radius: 1.95,
+      targetTheta: 0.72,
+      targetPhi: 1.18,
+      targetRadius: 1.95,
+      isDragging: false,
+      isPanning: false,
+      prevX: 0,
+      prevY: 0,
+      pinchDist: 0
+    };
+
+    /* Panel 3D Holográfico para VR / MR */
+    let xrPanelGroup, xrPanelMesh, xrPanelCanvas, xrPanelCtx, xrPanelTexture;
+    let xrPanelButtons = [];
+    let xrHoveredButtonId = null;
+    let xrController0, xrController1;
+    let xrRaycaster = new THREE.Raycaster();
+    let xrTempMatrix = new THREE.Matrix4();
+    let activeXRSession = null;
+
+    /** Crea un sprite de etiqueta nítido en 3D (S0..S6 o cotas) */
+    function createTextSprite(text, bgColor = '#36294F', borderColor = '#FF5900', textColor = '#FFFFFF', scale = 0.095) {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 128;
+      const ctx = c.getContext('2d');
+
+      ctx.fillStyle = bgColor;
+      ctx.strokeStyle = borderColor;
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.roundRect(12, 16, 232, 96, 24);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = textColor;
+      ctx.font = 'bold 54px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, 128, 66);
+
+      const tex = new THREE.CanvasTexture(c);
+      const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+      const sp = new THREE.Sprite(mat);
+      sp.scale.set(scale * 2, scale, 1);
+      sp.renderOrder = 999;
+      return sp;
+    }
+
+    /** Crea una tríada de ejes D-H (X=Rojo, Y=Verde, Z=Azul) con etiqueta {S_i} */
+    function createDHFrameGizmo(index, axisLength = 0.145) {
+      const group = new THREE.Group();
+      const shaftR = 0.0042;
+      const headLen = 0.028;
+      const headR = 0.011;
+
+      const makeAxis = (color, dirVec) => {
+        const ax = new THREE.Group();
+        const mat = new THREE.MeshBasicMaterial({ color });
+        const shaft = new THREE.Mesh(
+          new THREE.CylinderGeometry(shaftR, shaftR, axisLength - headLen, 10),
+          mat
+        );
+        shaft.position.y = (axisLength - headLen) / 2;
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(headR, headLen, 12), mat);
+        cone.position.y = axisLength - headLen / 2;
+        ax.add(shaft, cone);
+        ax.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dirVec.clone().normalize());
+        return ax;
+      };
+
+      group.add(makeAxis(0xef4444, new THREE.Vector3(1, 0, 0))); // X
+      group.add(makeAxis(0x22c55e, new THREE.Vector3(0, 1, 0))); // Y
+      group.add(makeAxis(0x3b82f6, new THREE.Vector3(0, 0, 1))); // Z
+
+      const originSphere = new THREE.Mesh(
+        new THREE.SphereGeometry(0.011, 14, 14),
+        new THREE.MeshBasicMaterial({ color: index === 6 ? 0xFF5900 : 0xffffff })
+      );
+      group.add(originSphere);
+
+      const labelText = index === 6 ? 'S6·TCP' : `S${index}`;
+      const label = createTextSprite(
+        labelText,
+        index === 6 ? 'rgba(255,89,0,0.92)' : 'rgba(54,41,79,0.9)',
+        index === 6 ? '#FFFFFF' : '#cdb9ef',
+        '#FFFFFF',
+        index === 6 ? 0.068 : 0.056
+      );
+      label.position.set(0.035, 0.035, axisLength + 0.03);
+      group.add(label);
+
+      return group;
+    }
+
+    /** Construye la réplica 3D fiel del Universal Robots UR5e acoplada exactamente a los marcos D-H */
+    function buildUR5eReplica() {
+      robotRootGroup = new THREE.Group();
+      // Pedestal a altura ergonómica (0.80 m) para escritorio / VR / MR
+      robotRootGroup.position.set(0, 0.80, 0);
+      scene.add(robotRootGroup);
+
+      // Anillo de anclaje holográfico (visible sobre mesas reales en Realidad Mixta)
+      const ringGeo = new THREE.RingGeometry(0.11, 0.145, 48);
+      const ringMat = new THREE.MeshBasicMaterial({
+        color: 0xFF5900,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.85
+      });
+      mrPlacementRing = new THREE.Mesh(ringGeo, ringMat);
+      mrPlacementRing.rotation.x = -Math.PI / 2;
+      mrPlacementRing.position.y = 0.002;
+      robotRootGroup.add(mrPlacementRing);
+
+      // Grupo interno en coordenadas robóticas estándar (Z hacia arriba, mano derecha)
+      robotBaseZUp = new THREE.Group();
+      robotBaseZUp.rotation.x = -Math.PI / 2;
+      robotRootGroup.add(robotBaseZUp);
+
+      // Materiales auténticos del cobot UR5e
+      const matAluminum = new THREE.MeshStandardMaterial({
+        color: 0xd4dce6, metalness: 0.78, roughness: 0.28
+      });
+      const matGraphite = new THREE.MeshStandardMaterial({
+        color: 0x2a2e38, metalness: 0.38, roughness: 0.52
+      });
+      const matDarkSeam = new THREE.MeshStandardMaterial({
+        color: 0x12141a, metalness: 0.25, roughness: 0.75
+      });
+      const matURBlue = new THREE.MeshStandardMaterial({
+        color: 0x4ca8e6, metalness: 0.18, roughness: 0.24
+      });
+      const matFlange = new THREE.MeshStandardMaterial({
+        color: 0x9aa4b2, metalness: 0.88, roughness: 0.22
+      });
+
+      // Helper para cilindros orientados en eje X, Y o Z
+      const makeCyl = (rTop, rBot, len, mat, axis = 'z') => {
+        const mesh = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, len, 32), mat);
+        if (axis === 'z') mesh.rotation.x = Math.PI / 2;
+        if (axis === 'x') mesh.rotation.z = Math.PI / 2;
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        return mesh;
+      };
+
+      // Helper para anillo de resaltado pedagógico de cada articulación
+      const makeHighlightRing = (radius, axis = 'z') => {
+        const mat = new THREE.MeshStandardMaterial({
+          color: 0x16181f,
+          emissive: 0x000000,
+          emissiveIntensity: 0,
+          roughness: 0.4,
+          metalness: 0.5
+        });
+        const torus = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.0065, 14, 36), mat);
+        if (axis === 'y') torus.rotation.x = Math.PI / 2;
+        if (axis === 'x') torus.rotation.y = Math.PI / 2;
+        return torus;
+      };
+
+      // Crear la cadena de 7 marcos D-H anidados: frame[0] .. frame[6]
+      dhFrames = [];
+      dhAxesHelpers = [];
+      jointHighlightMeshes = [];
+
+      for (let i = 0; i <= 6; i++) {
+        const f = new THREE.Group();
+        if (i > 0) {
+          f.matrixAutoUpdate = false; // Controlado 100% por la matriz homogénea A_i
+          dhFrames[i - 1].add(f);
+        } else {
+          robotBaseZUp.add(f);
+        }
+        dhFrames.push(f);
+
+        const gizmo = createDHFrameGizmo(i, i === 0 || i === 6 ? 0.165 : 0.13);
+        f.add(gizmo);
+        dhAxesHelpers.push(gizmo);
+      }
+
+      /* ---------- ESLABÓN 0 (Base Fija en {S0}) ---------- */
+      const baseFlange = makeCyl(0.088, 0.095, 0.026, matAluminum, 'z');
+      baseFlange.position.z = 0.013;
+      dhFrames[0].add(baseFlange);
+
+      const baseBody = makeCyl(0.064, 0.068, 0.072, matGraphite, 'z');
+      baseBody.position.z = 0.062;
+      dhFrames[0].add(baseBody);
+
+      // Tornillos de anclaje en base
+      for (let b = 0; b < 4; b++) {
+        const ang = (b * Math.PI) / 2 + Math.PI / 4;
+        const bolt = makeCyl(0.006, 0.006, 0.012, matDarkSeam, 'z');
+        bolt.position.set(Math.cos(ang) * 0.078, Math.sin(ang) * 0.078, 0.028);
+        dhFrames[0].add(bolt);
+      }
+
+      const hl1 = makeHighlightRing(0.066, 'z');
+      hl1.position.z = 0.098;
+      dhFrames[0].add(hl1);
+      jointHighlightMeshes.push(hl1);
+
+      /* ---------- ESLABÓN 1 (Hombro Base en {S1}, +Y1 = +Z0) ---------- */
+      // Collarín giratorio vertical desde z0=0.098 hasta z0=0.1625 (y1: -0.0645..0)
+      const j1Collar = makeCyl(0.062, 0.062, 0.066, matGraphite, 'y');
+      j1Collar.position.set(0, -0.032, 0);
+      dhFrames[1].add(j1Collar);
+
+      // Cuerpo principal de la articulación 1-2 (horizontal sobre Z1)
+      const j1Housing = makeCyl(0.062, 0.062, 0.136, matGraphite, 'z');
+      j1Housing.position.set(0, 0, 0.012);
+      dhFrames[1].add(j1Housing);
+
+      // Tapa azul característica de UR en la parte trasera del hombro
+      const j1Cap = makeCyl(0.058, 0.061, 0.018, matURBlue, 'z');
+      j1Cap.position.set(0, 0, -0.062);
+      dhFrames[1].add(j1Cap);
+
+      // Anillo de transición hacia Articulación 2
+      const hl2 = makeHighlightRing(0.063, 'z');
+      hl2.position.set(0, 0, 0.080);
+      dhFrames[1].add(hl2);
+      jointHighlightMeshes.push(hl2);
+
+      /* ---------- ESLABÓN 2 (Brazo Superior en {S2}, longitud a2 = -0.425 m) ---------- */
+      // En {S2}, el eje del hombro Z1 pasa por (+0.425, 0, 0) y el codo por (0, 0, 0)
+      const shOffsetZ = 0.136; // Desfase lateral característico del UR5e
+
+      // Tambor rotativo del hombro unido al brazo superior
+      const j2Shoulder = makeCyl(0.062, 0.062, 0.112, matGraphite, 'z');
+      j2Shoulder.position.set(0.425, 0, shOffsetZ);
+      dhFrames[2].add(j2Shoulder);
+
+      const j2Cap = makeCyl(0.058, 0.061, 0.018, matURBlue, 'z');
+      j2Cap.position.set(0.425, 0, shOffsetZ + 0.062);
+      dhFrames[2].add(j2Cap);
+
+      // Tubo estructural de aluminio del Brazo Superior (a2 = 0.425 m)
+      const upperArmTube = makeCyl(0.043, 0.043, 0.320, matAluminum, 'x');
+      upperArmTube.position.set(0.425 / 2, 0, shOffsetZ);
+      dhFrames[2].add(upperArmTube);
+
+      // Carcasa fija del codo (lado brazo superior)
+      const j2ElbowFixed = makeCyl(0.056, 0.056, 0.095, matGraphite, 'z');
+      j2ElbowFixed.position.set(0, 0, shOffsetZ - 0.008);
+      dhFrames[2].add(j2ElbowFixed);
+
+      const j2ElbowCap = makeCyl(0.052, 0.055, 0.016, matURBlue, 'z');
+      j2ElbowCap.position.set(0, 0, shOffsetZ + 0.046);
+      dhFrames[2].add(j2ElbowCap);
+
+      const hl3 = makeHighlightRing(0.057, 'z');
+      hl3.position.set(0, 0, 0.080);
+      dhFrames[2].add(hl3);
+      jointHighlightMeshes.push(hl3);
+
+      /* ---------- ESLABÓN 3 (Antebrazo en {S3}, longitud a3 = -0.3922 m) ---------- */
+      // En {S3}, el codo Z2 pasa por (+0.3922, 0, 0) y la muñeca 1 por (0, 0, 0)
+      const foreOffsetZ = 0.042;
+
+      // Tambor rotativo del codo unido al antebrazo
+      const j3ElbowRot = makeCyl(0.054, 0.054, 0.078, matGraphite, 'z');
+      j3ElbowRot.position.set(0.3922, 0, foreOffsetZ);
+      dhFrames[3].add(j3ElbowRot);
+
+      // Tapa azul trasera del codo
+      const j3ElbowBackCap = makeCyl(0.050, 0.053, 0.014, matURBlue, 'z');
+      j3ElbowBackCap.position.set(0.3922, 0, foreOffsetZ - 0.045);
+      dhFrames[3].add(j3ElbowBackCap);
+
+      // Tubo estructural de aluminio del Antebrazo (a3 = 0.3922 m)
+      const forearmTube = makeCyl(0.036, 0.036, 0.310, matAluminum, 'x');
+      forearmTube.position.set(0.3922 / 2, 0, foreOffsetZ);
+      dhFrames[3].add(forearmTube);
+
+      // Cubo de Muñeca 1 extendiéndose hacia d4 = 0.1333 m
+      const j3WristBase = makeCyl(0.045, 0.045, 0.088, matGraphite, 'z');
+      j3WristBase.position.set(0, 0, foreOffsetZ + 0.010);
+      dhFrames[3].add(j3WristBase);
+
+      const j3WristCap = makeCyl(0.042, 0.044, 0.014, matURBlue, 'z');
+      j3WristCap.position.set(0, 0, foreOffsetZ - 0.040);
+      dhFrames[3].add(j3WristCap);
+
+      const hl4 = makeHighlightRing(0.046, 'z');
+      hl4.position.set(0, 0, 0.096);
+      dhFrames[3].add(hl4);
+      jointHighlightMeshes.push(hl4);
+
+      /* ---------- ESLABÓN 4 (Muñeca 1 en {S4}, +Y4 = +Z3, d5 = 0.0997 sobre +Z4) ---------- */
+      // Carcasa que empalma con {S3} en y4 = -0.037 (z3 = 0.096)
+      const j4BodyY = makeCyl(0.044, 0.044, 0.078, matGraphite, 'y');
+      j4BodyY.position.set(0, 0.002, 0);
+      dhFrames[4].add(j4BodyY);
+
+      const j4Cap = makeCyl(0.041, 0.043, 0.014, matURBlue, 'y');
+      j4Cap.position.set(0, 0.047, 0);
+      dhFrames[4].add(j4Cap);
+
+      // Cuello hacia Muñeca 2 sobre +Z4 (0..0.062)
+      const j4NeckZ = makeCyl(0.041, 0.041, 0.064, matGraphite, 'z');
+      j4NeckZ.position.set(0, 0, 0.031);
+      dhFrames[4].add(j4NeckZ);
+
+      const hl5 = makeHighlightRing(0.043, 'z');
+      hl5.position.set(0, 0, 0.063);
+      dhFrames[4].add(hl5);
+      jointHighlightMeshes.push(hl5);
+
+      /* ---------- ESLABÓN 5 (Muñeca 2 en {S5}, +Y5 = -Z4, d6 = 0.0996 sobre +Z5) ---------- */
+      // Empalma con {S4} en y5 = +0.037 (z4 = 0.0627)
+      const j5BodyY = makeCyl(0.042, 0.042, 0.076, matGraphite, 'y');
+      j5BodyY.position.set(0, -0.001, 0);
+      dhFrames[5].add(j5BodyY);
+
+      const j5Cap = makeCyl(0.039, 0.041, 0.014, matURBlue, 'y');
+      j5Cap.position.set(0, -0.045, 0);
+      dhFrames[5].add(j5Cap);
+
+      // Cuello hacia Muñeca 3 sobre +Z5 (0..0.065)
+      const j5NeckZ = makeCyl(0.039, 0.039, 0.066, matGraphite, 'z');
+      j5NeckZ.position.set(0, 0, 0.033);
+      dhFrames[5].add(j5NeckZ);
+
+      const hl6 = makeHighlightRing(0.041, 'z');
+      hl6.position.set(0, 0, 0.066);
+      dhFrames[5].add(hl6);
+      jointHighlightMeshes.push(hl6);
+
+      /* ---------- ESLABÓN 6 (Brida ISO / Efector Final en {S6}, TCP en (0,0,0)) ---------- */
+      const j6Collar = makeCyl(0.039, 0.039, 0.024, matGraphite, 'z');
+      j6Collar.position.set(0, 0, -0.022);
+      dhFrames[6].add(j6Collar);
+
+      // Anillo LED de estado colaborativo (Naranja Anáhuac)
+      const ledRing = new THREE.Mesh(
+        new THREE.TorusGeometry(0.0395, 0.003, 12, 36),
+        new THREE.MeshBasicMaterial({ color: 0xFF5900 })
+      );
+      ledRing.position.set(0, 0, -0.010);
+      dhFrames[6].add(ledRing);
+
+      // Brida metálica ISO 9409-1-50-4-M6 (cara exacta en z6 = 0)
+      const toolFlange = makeCyl(0.037, 0.038, 0.010, matFlange, 'z');
+      toolFlange.position.set(0, 0, -0.005);
+      dhFrames[6].add(toolFlange);
+
+      // 4 perforaciones de montaje sobre la brida
+      for (let k = 0; k < 4; k++) {
+        const a = (k * Math.PI) / 2;
+        const hole = makeCyl(0.0035, 0.0035, 0.004, matDarkSeam, 'z');
+        hole.position.set(Math.cos(a) * 0.025, Math.sin(a) * 0.025, 0.0005);
+        dhFrames[6].add(hole);
+      }
+
+      // Pinza / Puntero colaborativo ligero marcando el TCP exacto
+      const tcpCone = new THREE.Mesh(
+        new THREE.ConeGeometry(0.009, 0.022, 16),
+        new THREE.MeshStandardMaterial({ color: 0xFF5900, emissive: 0xFF5900, emissiveIntensity: 0.45 })
+      );
+      tcpCone.rotation.x = Math.PI / 2;
+      tcpCone.position.set(0, 0, 0.011);
+      dhFrames[6].add(tcpCone);
+
+      /* ---------- COTAS GEOMÉTRICAS D-H (a_i, d_i) ---------- */
+      dimGuidesGroup = new THREE.Group();
+      robotBaseZUp.add(dimGuidesGroup);
+
+      /* ---------- TRAZO DE TRAYECTORIA TCP ---------- */
+      const trailGeo = new THREE.BufferGeometry();
+      const positions = new Float32Array(MAX_TRAIL_POINTS * 3);
+      trailGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      trailGeo.setDrawRange(0, 0);
+      const trailMat = new THREE.LineBasicMaterial({ color: 0xFF5900, transparent: true, opacity: 0.9 });
+      tcpTrailLine = new THREE.Line(trailGeo, trailMat);
+      tcpTrailLine.frustumCulled = false;
+      robotBaseZUp.add(tcpTrailLine);
+
+      /* ---------- ESFERA OBJETIVO PARA EL RETO ESPACIAL 3D ---------- */
+      const targetGroup = new THREE.Group();
+      const outerBall = new THREE.Mesh(
+        new THREE.SphereGeometry(0.045, 24, 24),
+        new THREE.MeshBasicMaterial({ color: 0xFF5900, wireframe: true, transparent: true, opacity: 0.8 })
+      );
+      const innerBall = new THREE.Mesh(
+        new THREE.SphereGeometry(0.016, 18, 18),
+        new THREE.MeshBasicMaterial({ color: 0xcdb9ef })
+      );
+      targetGroup.add(outerBall, innerBall);
+      targetGroup.visible = false;
+      robotBaseZUp.add(targetGroup);
+      challengeTargetMesh = targetGroup;
+    }
+
+    /** Construye el Laboratorio Virtual de Mecatrónica (visible en PC y VR; oculto en MR Passthrough) */
+    function buildLabEnvironment() {
+      labEnvironmentGroup = new THREE.Group();
+      scene.add(labEnvironmentGroup);
+
+      // Piso oscuro arquitectónico
+      const floor = new THREE.Mesh(
+        new THREE.PlaneGeometry(14, 14),
+        new THREE.MeshStandardMaterial({ color: 0x0b0812, roughness: 0.85, metalness: 0.15 })
+      );
+      floor.rotation.x = -Math.PI / 2;
+      floor.receiveShadow = true;
+      labEnvironmentGroup.add(floor);
+
+      // Cuadrícula técnica en tonos morado oscuro y lila
+      const grid = new THREE.GridHelper(12, 24, 0xFF5900, 0x36294F);
+      grid.position.y = 0.003;
+      labEnvironmentGroup.add(grid);
+
+      // Mesa / Pedestal industrial del UR5e (altura 0.80 m)
+      const pedestal = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.24, 0.30, 0.80, 32),
+        new THREE.MeshStandardMaterial({ color: 0x201a2d, roughness: 0.55, metalness: 0.45 })
+      );
+      pedestal.position.y = 0.40;
+      pedestal.receiveShadow = true;
+      pedestal.castShadow = true;
+      labEnvironmentGroup.add(pedestal);
+
+      // Aro superior naranja institucional en el pedestal
+      const pedRing = new THREE.Mesh(
+        new THREE.TorusGeometry(0.242, 0.008, 12, 48),
+        new THREE.MeshBasicMaterial({ color: 0xFF5900 })
+      );
+      pedRing.rotation.x = Math.PI / 2;
+      pedRing.position.y = 0.798;
+      labEnvironmentGroup.add(pedRing);
+
+      // Placa base metálica superior
+      const topPlate = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.24, 0.24, 0.016, 36),
+        new THREE.MeshStandardMaterial({ color: 0x3a3f4b, metalness: 0.75, roughness: 0.35 })
+      );
+      topPlate.position.y = 0.792;
+      topPlate.receiveShadow = true;
+      labEnvironmentGroup.add(topPlate);
+
+      // Aro ambiental del laboratorio en el suelo
+      const halo = new THREE.Mesh(
+        new THREE.RingGeometry(1.15, 1.18, 64),
+        new THREE.MeshBasicMaterial({ color: 0x5d428c, side: THREE.DoubleSide, transparent: true, opacity: 0.5 })
+      );
+      halo.rotation.x = -Math.PI / 2;
+      halo.position.y = 0.005;
+      labEnvironmentGroup.add(halo);
+    }
+
+    /** Dibuja las líneas de cota geométricas (d1, a2, a3, d4, d5, d6) entre los orígenes DH */
+    function updateDimensionGuides() {
+      while (dimGuidesGroup.children.length > 0) {
+        const ch = dimGuidesGroup.children[0];
+        dimGuidesGroup.remove(ch);
+      }
+      dimGuidesGroup.visible = state.showDims;
+      if (!state.showDims) return;
+
+      const origins = state.matricesT.map(m => new THREE.Vector3().setFromMatrixPosition(m));
+      const dimLabels = ['d₁=0.1625', 'a₂=-0.425', 'a₃=-0.3922', 'd₄=0.1333', 'd₅=0.0997', 'd₆=0.0996'];
+
+      for (let i = 0; i < 6; i++) {
+        const pA = origins[i];
+        const pB = origins[i + 1];
+        if (pA.distanceTo(pB) < 0.005) continue;
+
+        const isSelected = state.selectedJoint === (i + 1);
+        const lineGeo = new THREE.BufferGeometry().setFromPoints([pA, pB]);
+        const lineMat = new THREE.LineDashedMaterial({
+          color: isSelected ? 0xFF5900 : 0xcdb9ef,
+          dashSize: 0.018,
+          gapSize: 0.01,
+          transparent: true,
+          opacity: isSelected ? 1.0 : 0.65
+        });
+        const line = new THREE.Line(lineGeo, lineMat);
+        line.computeLineDistances();
+        dimGuidesGroup.add(line);
+
+        // Mostrar etiqueta flotante en la cota del eslabón seleccionado o en los principales (a2, a3)
+        if (isSelected || i === 1 || i === 2) {
+          const mid = new THREE.Vector3().addVectors(pA, pB).multiplyScalar(0.5);
+          const sp = createTextSprite(
+            dimLabels[i],
+            isSelected ? 'rgba(255,89,0,0.92)' : 'rgba(20,14,34,0.85)',
+            isSelected ? '#FFFFFF' : '#cdb9ef',
+            '#FFFFFF',
+            0.052
+          );
+          sp.position.copy(mid).add(new THREE.Vector3(0, 0, 0.04));
+          dimGuidesGroup.add(sp);
+        }
+      }
+    }
+
+    /** Aplica las matrices D-H calculadas a los 6 marcos 3D y actualiza resaltados/trazo */
+    function applyKinematicsTo3D() {
+      updateKinematicsMath();
+
+      for (let i = 1; i <= 6; i++) {
+        dhFrames[i].matrix.copy(state.matricesA[i - 1]);
+        dhFrames[i].matrixWorldNeedsUpdate = true;
+      }
+
+      // Visibilidad de los ejes D-H {S0..S6}
+      dhAxesHelpers.forEach((g, idx) => {
+        g.visible = state.showFrames;
+        const s = (state.selectedJoint === idx || (state.selectedJoint > 0 && state.selectedJoint === idx + 1)) ? 1.25 : 1.0;
+        g.scale.setScalar(s);
+      });
+
+      // Resaltado luminoso naranja en el anillo de la articulación seleccionada
+      jointHighlightMeshes.forEach((ring, idx) => {
+        const active = state.selectedJoint === (idx + 1);
+        ring.material.color.setHex(active ? 0xFF5900 : 0x16181f);
+        ring.material.emissive.setHex(active ? 0xFF5900 : 0x000000);
+        ring.material.emissiveIntensity = active ? 1.4 : 0;
+      });
+
+      updateDimensionGuides();
+
+      // Actualizar trazo de trayectoria TCP
+      const tcpPos = new THREE.Vector3().setFromMatrixPosition(state.matricesT[6]);
+      if (state.showTrail) {
+        const last = tcpTrailPositions[tcpTrailPositions.length - 1];
+        if (!last || last.distanceTo(tcpPos) > 0.008) {
+          tcpTrailPositions.push(tcpPos.clone());
+          if (tcpTrailPositions.length > MAX_TRAIL_POINTS) tcpTrailPositions.shift();
+          const attr = tcpTrailLine.geometry.attributes.position;
+          for (let k = 0; k < tcpTrailPositions.length; k++) {
+            attr.setXYZ(k, tcpTrailPositions[k].x, tcpTrailPositions[k].y, tcpTrailPositions[k].z);
+          }
+          attr.needsUpdate = true;
+          tcpTrailLine.geometry.setDrawRange(0, tcpTrailPositions.length);
+        }
+        tcpTrailLine.visible = true;
+      } else {
+        tcpTrailLine.visible = false;
+      }
+
+      // Verificar Reto Espacial 3D
+      if (state.challengeActive && challengeTargetMesh) {
+        const distMM = tcpPos.distanceTo(state.challengeTargetLocal) * 1000;
+        const errEl = document.getElementById('target-error-label');
+        if (errEl) {
+          errEl.textContent = `${distMM.toFixed(1)} mm`;
+          errEl.className = distMM <= 45 ? 'text-green-400 font-bold' : 'text-anahuac-orange font-bold';
+        }
+        if (distMM <= 45 && !state.challengeSolved) {
+          state.challengeSolved = true;
+          const st = document.getElementById('challenge-status');
+          if (st) {
+            st.textContent = '¡Logrado!';
+            st.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-green-600 text-white';
+          }
+          playTone(660, 0.12, 'triangle', 0.09);
+          setTimeout(() => playTone(880, 0.22, 'triangle', 0.09), 110);
+          showToast('¡Excelente! Alcanzaste el objetivo TCP (< 45 mm).');
+        }
+      }
+
+      updateMatrixUI();
+      drawSpatialXRPanel();
+    }
+
+    /* =========================================================================
+       6. PANEL ESPACIAL HOLOGRÁFICO 3D PARA META QUEST 3 (VR Y MR)
+       Permite operar el robot, ver la matriz T = 0A6 y navegar pasos dentro de XR
+       ========================================================================= */
+    function buildSpatialXRPanel() {
+      xrPanelCanvas = document.createElement('canvas');
+      xrPanelCanvas.width = 1024;
+      xrPanelCanvas.height = 768;
+      xrPanelCtx = xrPanelCanvas.getContext('2d');
+      xrPanelTexture = new THREE.CanvasTexture(xrPanelCanvas);
+      xrPanelTexture.minFilter = THREE.LinearFilter;
+
+      xrPanelGroup = new THREE.Group();
+
+      // Marco trasero elegante
+      const frame = new THREE.Mesh(
+        new THREE.BoxGeometry(0.96, 0.72, 0.018),
+        new THREE.MeshStandardMaterial({ color: 0x261d38, roughness: 0.4, metalness: 0.5 })
+      );
+      frame.position.z = -0.011;
+      xrPanelGroup.add(frame);
+
+      // Pantalla interactiva
+      xrPanelMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.93, 0.6975),
+        new THREE.MeshBasicMaterial({ map: xrPanelTexture })
+      );
+      xrPanelGroup.add(xrPanelMesh);
+
+      // Posición flotante cómoda junto al robot
+      xrPanelGroup.position.set(0.76, 1.32, -0.05);
+      xrPanelGroup.rotation.y = -0.42;
+      xrPanelGroup.visible = false; // Visible automáticamente en VR/MR o si el usuario lo activa en PC
+      scene.add(xrPanelGroup);
+
+      // Definir zonas interactivas (en coordenadas canvas 1024x768)
+      xrPanelButtons = [];
+      // 6 filas de articulaciones con botones -15° y +15°
+      for (let i = 0; i < 6; i++) {
+        const y = 148 + i * 62;
+        xrPanelButtons.push({ id: `j_minus_${i}`, x: 260, y, w: 72, h: 46, label: '-15°', action: () => stepJoint(i, -15) });
+        xrPanelButtons.push({ id: `j_plus_${i}`,  x: 425, y, w: 72, h: 46, label: '+15°', action: () => stepJoint(i, +15) });
+      }
+      // Botones inferiores de control XR
+      xrPanelButtons.push({ id: 'xr_prev',   x: 34,  y: 660, w: 145, h: 58, label: '◀ Paso',   action: () => setProcedureStep((state.activeStep + 3) % 4) });
+      xrPanelButtons.push({ id: 'xr_next',   x: 192, y: 660, w: 145, h: 58, label: 'Paso ▶',   action: () => setProcedureStep((state.activeStep + 1) % 4) });
+      xrPanelButtons.push({ id: 'xr_home',   x: 350, y: 660, w: 145, h: 58, label: 'Home',     action: () => applyPreset('home') });
+      xrPanelButtons.push({ id: 'xr_frames', x: 508, y: 660, w: 155, h: 58, label: 'Ejes D-H', action: () => toggleFramesOption() });
+      xrPanelButtons.push({ id: 'xr_scale',  x: 676, y: 660, w: 155, h: 58, label: 'Escala',   action: () => toggleXRScale() });
+      xrPanelButtons.push({ id: 'xr_exit',   x: 844, y: 660, w: 146, h: 58, label: 'Salir XR', action: () => exitXRSession() });
+
+      drawSpatialXRPanel();
+    }
+
+    function drawSpatialXRPanel() {
+      if (!xrPanelCtx) return;
+      const ctx = xrPanelCtx;
+      const W = 1024, H = 768;
+
+      // Fondo degradado institucional
+      const grad = ctx.createLinearGradient(0, 0, W, H);
+      grad.addColorStop(0, '#120d1e');
+      grad.addColorStop(1, '#261c3a');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Borde naranja/lila
+      ctx.strokeStyle = '#FF5900';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(6, 6, W - 12, H - 12);
+
+      // Cabecera
+      ctx.fillStyle = '#36294F';
+      ctx.fillRect(10, 10, W - 20, 82);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = 'bold 30px "Roboto Slab", serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('UR5e · CINEMÁTICA DIRECTA D-H', 34, 48);
+
+      ctx.fillStyle = '#cdb9ef';
+      ctx.font = '600 18px "Raleway", sans-serif';
+      const modeTag = state.xrMode === 'mr' ? 'REALIDAD MIXTA (PASSTHROUGH)' : state.xrMode === 'vr' ? 'REALIDAD VIRTUAL · QUEST 3' : 'VISTA PREVIA PANEL 3D XR';
+      ctx.fillText(`Universidad Anáhuac Querétaro · ${modeTag}`, 34, 76);
+
+      // Sección Izquierda: Control de Articulaciones θ1..θ6
+      ctx.fillStyle = '#FF5900';
+      ctx.font = 'bold 22px "Roboto Slab", serif';
+      ctx.fillText('Control Articular (θ₁ – θ₆)', 34, 130);
+
+      for (let i = 0; i < 6; i++) {
+        const y = 148 + i * 62;
+        ctx.fillStyle = 'rgba(0,0,0,0.45)';
+        ctx.beginPath();
+        ctx.roundRect(34, y, 470, 48, 10);
+        ctx.fill();
+
+        ctx.fillStyle = '#cdb9ef';
+        ctx.font = 'bold 20px "JetBrains Mono", monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(`θ${i + 1} · ${UR5E_DH[i].name.split(' ')[0]}`, 48, y + 31);
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.textAlign = 'center';
+        ctx.fillText(`${state.jointsDeg[i].toFixed(0)}°`, 378, y + 31);
+      }
+
+      // Sección Derecha: Matriz Global T = 0A6 en tiempo real
+      ctx.fillStyle = '#FF5900';
+      ctx.font = 'bold 22px "Roboto Slab", serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('Matriz Homogénea T = ⁰A₆', 535, 130);
+
+      ctx.fillStyle = 'rgba(0,0,0,0.58)';
+      ctx.beginPath();
+      ctx.roundRect(535, 148, 455, 224, 14);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(205,185,239,0.4)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      const T = state.matricesT[6] || new THREE.Matrix4();
+      const el = T.elements;
+      ctx.font = 'bold 21px "JetBrains Mono", monospace';
+      ctx.textAlign = 'right';
+      for (let r = 0; r < 4; r++) {
+        for (let c = 0; c < 4; c++) {
+          const val = el[c * 4 + r];
+          ctx.fillStyle = (c === 3 && r < 3) ? '#FF5900' : (r === 3 ? '#888888' : '#cdb9ef');
+          const txt = Math.abs(val) < 0.0005 ? '0.00' : val.toFixed(2);
+          ctx.fillText(txt, 636 + c * 108, 198 + r * 48);
+        }
+      }
+
+      // Telemetría TCP + Fase Instruccional Activa
+      const px = (el[12] * 1000).toFixed(1);
+      const py = (el[13] * 1000).toFixed(1);
+      const pz = (el[14] * 1000).toFixed(1);
+
+      ctx.fillStyle = 'rgba(93,66,140,0.45)';
+      ctx.beginPath();
+      ctx.roundRect(535, 390, 455, 126, 14);
+      ctx.fill();
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = 'bold 20px "JetBrains Mono", monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText(`TCP [mm]: X:${px}  Y:${py}  Z:${pz}`, 554, 430);
+
+      const stepInfo = PROCEDURE_STEPS[state.activeStep];
+      ctx.fillStyle = '#FF5900';
+      ctx.font = 'bold 18px "Roboto Slab", serif';
+      ctx.fillText(`Paso ${state.activeStep + 1}/4: ${stepInfo.title.slice(0, 34)}`, 554, 466);
+      ctx.fillStyle = '#e5e7eb';
+      ctx.font = '500 16px "Raleway", sans-serif';
+      ctx.fillText(stepInfo.formula.slice(0, 48), 554, 498);
+
+      // Banner de ayuda XR
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.beginPath();
+      ctx.roundRect(34, 540, 956, 98, 14);
+      ctx.fill();
+      ctx.fillStyle = '#cdb9ef';
+      ctx.font = '600 19px "Raleway", sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('Apunta con el láser de tu controlador Meta Quest 3 y presiona el gatillo (Trigger) en cualquier botón.', 54, 580);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '500 17px "JetBrains Mono", monospace';
+      ctx.fillText(`Escala actual: ${(state.robotScale * 100).toFixed(0)}%  |  Ejes D-H: ${state.showFrames ? 'ON' : 'OFF'}  |  Joystick Izq/Der: Rotar Robot`, 54, 616);
+
+      // Dibujar todos los botones interactivos
+      xrPanelButtons.forEach(btn => {
+        const isHover = xrHoveredButtonId === btn.id;
+        ctx.fillStyle = isHover ? '#FF5900' : (btn.id === 'xr_exit' ? '#444444' : '#5d428c');
+        ctx.beginPath();
+        ctx.roundRect(btn.x, btn.y, btn.w, btn.h, 12);
+        ctx.fill();
+        ctx.strokeStyle = isHover ? '#FFFFFF' : '#cdb9ef';
+        ctx.lineWidth = isHover ? 3 : 1.5;
+        ctx.stroke();
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = 'bold 20px "Raleway", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(btn.label, btn.x + btn.w / 2, btn.y + btn.h / 2 + 1);
+        ctx.textBaseline = 'alphabetic';
+      });
+
+      xrPanelTexture.needsUpdate = true;
+    }
+
+    /** Verifica si un raycaster intersecta un botón del Panel 3D XR */
+    function hitTestXRPanel(raycaster) {
+      if (!xrPanelGroup || !xrPanelGroup.visible) return null;
+      const hits = raycaster.intersectObject(xrPanelMesh, false);
+      if (hits.length === 0 || !hits[0].uv) return null;
+
+      const u = hits[0].uv.x * 1024;
+      const v = (1 - hits[0].uv.y) * 768;
+      for (const btn of xrPanelButtons) {
+        if (u >= btn.x && u <= btn.x + btn.w && v >= btn.y && v <= btn.y + btn.h) {
+          return { button: btn, point: hits[0].point };
+        }
+      }
+      return { button: null, point: hits[0].point };
+    }
+
+    /* =========================================================================
+       7. GESTIÓN WEBXR PARA META QUEST 3 (MODO VR Y MODO MR PASSTHROUGH)
+       ========================================================================= */
+    function setupXRControllers() {
+      const makeLaser = () => {
+        const lineGeo = new THREE.BufferGeometry().setFromPoints([
+          new THREE.Vector3(0, 0, 0),
+          new THREE.Vector3(0, 0, -2.5)
+        ]);
+        const line = new THREE.Line(
+          lineGeo,
+          new THREE.LineBasicMaterial({ color: 0xFF5900, transparent: true, opacity: 0.9 })
+        );
+        const grip = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.014, 0.018, 0.09, 12),
+          new THREE.MeshStandardMaterial({ color: 0x36294F, emissive: 0x5d428c, emissiveIntensity: 0.4 })
+        );
+        grip.rotation.x = Math.PI / 2;
+        const group = new THREE.Group();
+        group.add(line, grip);
+        return group;
+      };
+
+      const onSelectStart = (event) => {
+        const ctrl = event.target;
+        xrTempMatrix.identity().extractRotation(ctrl.matrixWorld);
+        xrRaycaster.ray.origin.setFromMatrixPosition(ctrl.matrixWorld);
+        xrRaycaster.ray.direction.set(0, 0, -1).applyMatrix4(xrTempMatrix);
+
+        const res = hitTestXRPanel(xrRaycaster);
+        if (res && res.button) {
+          playTone(620, 0.06, 'sine', 0.07);
+          res.button.action();
+        }
+      };
+
+      xrController0 = renderer.xr.getController(0);
+      xrController0.add(makeLaser());
+      xrController0.addEventListener('selectstart', onSelectStart);
+      scene.add(xrController0);
+
+      xrController1 = renderer.xr.getController(1);
+      xrController1.add(makeLaser());
+      xrController1.addEventListener('selectstart', onSelectStart);
+      scene.add(xrController1);
+    }
+
+    async function launchXRMode(mode) {
+      // mode: 'immersive-vr' o 'immersive-ar'
+      const isMR = (mode === 'immersive-ar');
+      const label = isMR ? 'Realidad Mixta (MR Passthrough)' : 'Realidad Virtual (VR)';
+
+      if (!('xr' in navigator)) {
+        showModal(
+          `${label} en Meta Quest 3`,
+          `<p>Tu navegador actual no reporta soporte activo de <b>WebXR</b> (normal en PC sin visor conectado).</p>
+           <p class="text-anahuac-lilac"><b>Para usarlo en Meta Quest 3:</b> Sube este archivo <code>index.html</code> a GitHub Pages (HTTPS) y ábrelo desde el navegador de Meta Quest 3. Ahí los botones <b>VR Quest 3</b> y <b>MR Passthrough</b> iniciarán la sesión inmersiva con controladores Touch Plus y seguimiento de manos.</p>`,
+          true
+        );
+        return;
+      }
+
+      try {
+        const supported = await navigator.xr.isSessionSupported(mode);
+        if (!supported) {
+          showModal(
+            `${label} no disponible en este dispositivo`,
+            `<p>Este dispositivo no soporta sesiones <code>${mode}</code>.</p>
+             <p class="text-anahuac-lilac">En <b>Meta Quest 3</b>, ambos modos (<code>immersive-vr</code> y <code>immersive-ar</code> con Passthrough a color) funcionan de forma nativa sobre HTTPS. Mientras tanto, puedes activar la vista previa del Panel 3D XR en tu PC.</p>`,
+            true
+          );
+          return;
+        }
+
+        if (activeXRSession) {
+          await activeXRSession.end();
+        }
+
+        const sessionInit = {
+          optionalFeatures: ['local-floor', 'bounded-floor', 'hand-tracking']
+        };
+        const session = await navigator.xr.requestSession(mode, sessionInit);
+        activeXRSession = session;
+
+        renderer.xr.setReferenceSpaceType('local-floor');
+        await renderer.xr.setSession(session);
+
+        state.xrMode = isMR ? 'mr' : 'vr';
+
+        // Adaptar escena según VR o MR (Passthrough transparente)
+        if (isMR) {
+          scene.background = null;
+          renderer.setClearColor(0x000000, 0);
+          labEnvironmentGroup.visible = false;
+          mrPlacementRing.visible = true;
+          robotRootGroup.position.set(0, 0.80, -0.92);
+          xrPanelGroup.position.set(0.68, 1.28, -0.88);
+          xrPanelGroup.rotation.y = -0.38;
+        } else {
+          scene.background = new THREE.Color(0x090710);
+          renderer.setClearColor(0x090710, 1);
+          labEnvironmentGroup.visible = true;
+          labEnvironmentGroup.position.set(0, 0, -1.05);
+          robotRootGroup.position.set(0, 0.80, -1.05);
+          xrPanelGroup.position.set(0.76, 1.32, -0.95);
+          xrPanelGroup.rotation.y = -0.42;
+        }
+
+        xrPanelGroup.visible = true;
+        drawSpatialXRPanel();
+
+        session.addEventListener('end', () => {
+          activeXRSession = null;
+          state.xrMode = 'pc';
+          scene.background = new THREE.Color(0x090710);
+          renderer.setClearColor(0x090710, 1);
+          labEnvironmentGroup.visible = true;
+          labEnvironmentGroup.position.set(0, 0, 0);
+          robotRootGroup.position.set(0, 0.80, 0);
+          robotRootGroup.rotation.y = 0;
+          state.robotScale = 1.0;
+          robotRootGroup.scale.setScalar(1.0);
+          xrPanelGroup.position.set(0.76, 1.32, -0.05);
+          xrPanelGroup.visible = state.showXRPanelOnPC;
+          drawSpatialXRPanel();
+          showToast('Sesión XR finalizada · Volviendo a Modo PC 3D');
+        });
+      } catch (err) {
+        showModal(
+          'No se pudo iniciar WebXR',
+          `<p>Detalle técnico: <code class="text-anahuac-orange">${err.message || err}</code></p>
+           <p>Asegúrate de abrir la aplicación por <b>HTTPS</b> (GitHub Pages) y conceder permisos espaciales en Meta Quest 3.</p>`,
+          true
+        );
+      }
+    }
+
+    function exitXRSession() {
+      if (activeXRSession) {
+        activeXRSession.end();
+      } else {
+        state.showXRPanelOnPC = false;
+        const chk = document.getElementById('chk-xrpanel');
+        if (chk) chk.checked = false;
+        xrPanelGroup.visible = false;
+        showToast('Panel 3D XR oculto');
+      }
+    }
+
+    function toggleXRScale() {
+      state.robotScale = state.robotScale === 1.0 ? 0.62 : 1.0;
+      robotRootGroup.scale.setScalar(state.robotScale);
+      drawSpatialXRPanel();
+      showToast(`Escala UR5e: ${(state.robotScale * 100).toFixed(0)}%`);
+    }
+
+    /* =========================================================================
+       8. CONTROLES DE CÁMARA ORBITAL (MOUSE + TOUCH + CLICK EN PANEL 3D XR)
+       ========================================================================= */
+    function setupDesktopControls() {
+      const dom = renderer.domElement;
+
+      dom.addEventListener('pointerdown', (e) => {
+        // Permitir hacer clic directo en el Panel 3D XR cuando se previsualiza en PC
+        if (xrPanelGroup && xrPanelGroup.visible && !renderer.xr.isPresenting) {
+          const rect = dom.getBoundingClientRect();
+          const ndc = new THREE.Vector2(
+            ((e.clientX - rect.left) / rect.width) * 2 - 1,
+            -((e.clientY - rect.top) / rect.height) * 2 + 1
+          );
+          xrRaycaster.setFromCamera(ndc, camera);
+          const res = hitTestXRPanel(xrRaycaster);
+          if (res && res.button) {
+            playTone(620, 0.06, 'sine', 0.06);
+            res.button.action();
+            return;
+          }
+        }
+
+        if (e.button === 2 || e.shiftKey) {
+          orbit.isPanning = true;
+        } else {
+          orbit.isDragging = true;
+        }
+        orbit.prevX = e.clientX;
+        orbit.prevY = e.clientY;
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        // Hover sobre el Panel 3D XR en PC
+        if (xrPanelGroup && xrPanelGroup.visible && !renderer.xr.isPresenting && !orbit.isDragging) {
+          const rect = dom.getBoundingClientRect();
+          const ndc = new THREE.Vector2(
+            ((e.clientX - rect.left) / rect.width) * 2 - 1,
+            -((e.clientY - rect.top) / rect.height) * 2 + 1
+          );
+          xrRaycaster.setFromCamera(ndc, camera);
+          const res = hitTestXRPanel(xrRaycaster);
+          const newId = (res && res.button) ? res.button.id : null;
+          if (newId !== xrHoveredButtonId) {
+            xrHoveredButtonId = newId;
+            drawSpatialXRPanel();
+          }
+        }
+
+        if (!orbit.isDragging && !orbit.isPanning) return;
+        const dx = e.clientX - orbit.prevX;
+        const dy = e.clientY - orbit.prevY;
+        orbit.prevX = e.clientX;
+        orbit.prevY = e.clientY;
+
+        if (orbit.isDragging) {
+          orbit.targetTheta -= dx * 0.007;
+          orbit.targetPhi = THREE.MathUtils.clamp(orbit.targetPhi - dy * 0.007, 0.15, Math.PI / 2 - 0.02);
+        } else if (orbit.isPanning) {
+          orbit.target.y = THREE.MathUtils.clamp(orbit.target.y + dy * 0.0025, 0.4, 2.0);
+        }
+      });
+
+      window.addEventListener('pointerup', () => {
+        orbit.isDragging = false;
+        orbit.isPanning = false;
+      });
+
+      dom.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        orbit.targetRadius = THREE.MathUtils.clamp(orbit.targetRadius + e.deltaY * 0.0015, 0.75, 4.5);
+      }, { passive: false });
+
+      dom.addEventListener('contextmenu', (e) => e.preventDefault());
+
+      // Soporte de pellizco táctil (Pinch-to-Zoom) en móviles/tablets
+      dom.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 2) {
+          orbit.isDragging = false;
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          orbit.pinchDist = Math.hypot(dx, dy);
+        }
+      }, { passive: true });
+
+      dom.addEventListener('touchmove', (e) => {
+        if (e.touches.length === 2 && orbit.pinchDist > 0) {
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          const dist = Math.hypot(dx, dy);
+          const delta = orbit.pinchDist - dist;
+          orbit.pinchDist = dist;
+          orbit.targetRadius = THREE.MathUtils.clamp(orbit.targetRadius + delta * 0.004, 0.75, 4.5);
+        }
+      }, { passive: true });
+    }
+
+    /* =========================================================================
+       9. ACTUALIZACIÓN DE INTERFAZ INSTRUCCIONAL Y CONTROLADORES UI
+       ========================================================================= */
+    function buildJointSlidersUI() {
+      const container = document.getElementById('joints-sliders-container');
+      container.innerHTML = '';
+
+      UR5E_DH.forEach((p, idx) => {
+        const card = document.createElement('div');
+        card.className = 'rounded-xl bg-black/45 border border-anahuac-gray/60 hover:border-anahuac-orange/60 px-3 py-2 transition-colors';
+        card.innerHTML = `
+          <div class="flex items-center justify-between text-xs mb-1">
+            <button class="joint-select-btn font-semibold text-white hover:text-anahuac-orange flex items-center gap-1.5 text-left" data-j="${p.i}">
+              <span class="w-5 h-5 rounded-md bg-anahuac-purpleLight text-[10px] font-mono font-bold flex items-center justify-center">J${p.i}</span>
+              <span>θ<sub>${p.i}</sub> · ${p.name.split(' ')[0]}</span>
+            </button>
+            <div class="font-mono text-[11px]">
+              <span id="val-deg-${idx}" class="text-anahuac-orange font-bold">${state.jointsDeg[idx].toFixed(0)}°</span>
+              <span id="val-rad-${idx}" class="text-anahuac-lilac/80 text-[10px] ml-1">(${THREE.MathUtils.degToRad(state.jointsDeg[idx]).toFixed(2)} rad)</span>
+            </div>
+          </div>
+          <input id="slider-j-${idx}" type="range" min="-180" max="180" step="1" value="${state.jointsDeg[idx]}" class="joint-slider" aria-label="Ángulo articulación ${p.i}" />
+        `;
+        container.appendChild(card);
+
+        const slider = card.querySelector(`#slider-j-${idx}`);
+        slider.addEventListener('input', (e) => {
+          state.isDemoAnimating = false;
+          updateDemoBtnLabel();
+          state.jointsDeg[idx] = parseFloat(e.target.value);
+          state.selectedJoint = p.i;
+          syncJointSliderReadouts();
+          applyKinematicsTo3D();
+        });
+
+        card.querySelector('.joint-select-btn').addEventListener('click', () => {
+          selectJointFocus(p.i);
+        });
+      });
+    }
+
+    function syncJointSliderReadouts() {
+      for (let i = 0; i < 6; i++) {
+        const s = document.getElementById(`slider-j-${i}`);
+        const d = document.getElementById(`val-deg-${i}`);
+        const r = document.getElementById(`val-rad-${i}`);
+        if (s) s.value = state.jointsDeg[i];
+        if (d) d.textContent = `${state.jointsDeg[i].toFixed(0)}°`;
+        if (r) r.textContent = `(${THREE.MathUtils.degToRad(state.jointsDeg[i]).toFixed(2)} rad)`;
+      }
+    }
+
+    function stepJoint(idx, deltaDeg) {
+      state.isDemoAnimating = false;
+      updateDemoBtnLabel();
+      let val = state.jointsDeg[idx] + deltaDeg;
+      if (val > 180) val -= 360;
+      if (val < -180) val += 360;
+      state.jointsDeg[idx] = val;
+      state.selectedJoint = idx + 1;
+      syncJointSliderReadouts();
+      applyKinematicsTo3D();
+    }
+
+    function applyPreset(key) {
+      state.isDemoAnimating = false;
+      updateDemoBtnLabel();
+      if (!PRESETS[key]) return;
+      state.jointsDeg = [...PRESETS[key]];
+      syncJointSliderReadouts();
+      applyKinematicsTo3D();
+      playTone(480, 0.07, 'sine', 0.05);
+      showToast(`Postura aplicada: ${key === 'zero' ? 'Cero D-H (0°)' : key === 'upright' ? 'Vertical UR5e' : 'Home Colaborativo'}`);
+    }
+
+    function buildDHTableUI() {
+      const tbody = document.getElementById('dh-table-body');
+      tbody.innerHTML = '';
+
+      UR5E_DH.forEach((p) => {
+        const tr = document.createElement('tr');
+        tr.className = 'cursor-pointer hover:bg-anahuac-purpleLight/45 transition-colors';
+        tr.dataset.jointRow = p.i;
+        tr.innerHTML = `
+          <td class="py-2 px-1 font-bold text-anahuac-orange">${p.i}</td>
+          <td class="py-2 px-1 text-white">q<sub>${p.i}</sub></td>
+          <td class="py-2 px-1 text-anahuac-lilac">${p.d.toFixed(4)}</td>
+          <td class="py-2 px-1 ${p.a !== 0 ? 'text-white font-bold' : 'text-gray-400'}">${p.a.toFixed(4)}</td>
+          <td class="py-2 px-1 text-anahuac-lilac">${p.alphaLabel}</td>
+        `;
+        tr.addEventListener('click', () => {
+          selectJointFocus(p.i);
+          playTone(540, 0.05, 'sine', 0.04);
+        });
+        tbody.appendChild(tr);
+      });
+    }
+
+    function selectJointFocus(jointNum) {
+      state.selectedJoint = jointNum;
+      const p = UR5E_DH[jointNum - 1];
+      if (p) {
+        document.getElementById('jcard-title').textContent = `Articulación ${p.i} · ${p.name}`;
+        document.getElementById('jcard-desc').textContent = p.desc;
+        document.getElementById('jcard-mass').textContent = p.mass;
+        document.getElementById('jcard-matname').textContent = `${['⁰','¹','²','³','⁴','⁵'][p.i - 1]}A${p.i} (q${p.i})`;
+      }
+
+      document.querySelectorAll('#dh-table-body tr').forEach(tr => {
+        const active = parseInt(tr.dataset.jointRow, 10) === jointNum;
+        tr.classList.toggle('bg-anahuac-orange/30', active);
+      });
+
+      applyKinematicsTo3D();
+    }
+
+    function updateMatrixUI() {
+      const sel = state.activeMatrixKey;
+      let mat = state.matricesT[6];
+      let title = 'T = ⁰A₆ (Base → TCP)';
+
+      if (sel.startsWith('A_')) {
+        const idx = parseInt(sel.split('_')[1], 10);
+        mat = state.matricesA[idx - 1];
+        title = `${['⁰','¹','²','³','⁴','⁵'][idx - 1]}A${idx} (Eslabón ${idx})`;
+      } else if (sel.startsWith('T_0_')) {
+        const idx = parseInt(sel.split('_')[2], 10);
+        mat = state.matricesT[idx];
+        title = idx === 6 ? 'T = ⁰A₆ (Base → TCP)' : `⁰A${idx} (Acumulada 0 → ${idx})`;
+      }
+
+      document.getElementById('matrix-display-title').textContent = title;
+      const grid = document.getElementById('matrix-grid-values');
+      const e = mat.elements; // column-major
+      let html = '';
+
+      for (let r = 0; r < 4; r++) {
+        for (let c = 0; c < 4; c++) {
+          const val = e[c * 4 + r];
+          const clean = Math.abs(val) < 1e-4 ? 0 : val;
+          let cls = 'py-1.5 px-1 rounded-md ';
+          if (r === 3) {
+            cls += 'bg-white/5 text-gray-400';
+          } else if (c === 3) {
+            cls += 'bg-anahuac-orange/25 text-anahuac-orange font-bold border border-anahuac-orange/40';
+          } else {
+            cls += 'bg-anahuac-purpleLight/25 text-anahuac-lilac';
+          }
+          html += `<div class="${cls}">${clean.toFixed(3)}</div>`;
+        }
+      }
+      grid.innerHTML = html;
+
+      // Actualizar TCP (siempre desde T = 0A6)
+      const T6 = state.matricesT[6];
+      const te = T6.elements;
+      const px = (te[12] * 1000).toFixed(1);
+      const py = (te[13] * 1000).toFixed(1);
+      const pz = (te[14] * 1000).toFixed(1);
+      document.getElementById('tcp-x').textContent = px;
+      document.getElementById('tcp-y').textContent = py;
+      document.getElementById('tcp-z').textContent = pz;
+      document.getElementById('hud-tcp-mini').textContent = `X:${px}  Y:${py}  Z:${pz} mm`;
+
+      const rpy = extractRPYDeg(T6);
+      document.getElementById('tcp-roll').textContent  = `${rpy.roll.toFixed(1)}°`;
+      document.getElementById('tcp-pitch').textContent = `${rpy.pitch.toFixed(1)}°`;
+      document.getElementById('tcp-yaw').textContent   = `${rpy.yaw.toFixed(1)}°`;
+    }
+
+    function setProcedureStep(idx) {
+      state.activeStep = THREE.MathUtils.clamp(idx, 0, PROCEDURE_STEPS.length - 1);
+      const step = PROCEDURE_STEPS[state.activeStep];
+
+      document.getElementById('step-progress-label').textContent = `Paso ${state.activeStep + 1} / 4`;
+      document.getElementById('step-progress-bar').style.width = `${((state.activeStep + 1) / 4) * 100}%`;
+      document.getElementById('step-badge').textContent = step.badge;
+      document.getElementById('step-title').textContent = step.title;
+      document.getElementById('step-desc').textContent = step.desc;
+      document.getElementById('step-formula-box').textContent = step.formula;
+
+      const ul = document.getElementById('step-rules-ul');
+      ul.innerHTML = step.rules.map(r => `<li class="flex items-start gap-2"><i class="fa-solid fa-angle-right text-anahuac-orange mt-0.5 shrink-0"></i><span>${r}</span></li>`).join('');
+
+      state.selectedJoint = step.highlightJoint;
+      applyKinematicsTo3D();
+    }
+
+    function renderFlashcard() {
+      const card = state.fcDeck[state.fcIndex];
+      document.getElementById('fc-counter').textContent = `${state.fcIndex + 1} / ${state.fcDeck.length}`;
+      document.getElementById('fc-tag').textContent = card.tag;
+      document.getElementById('fc-question').textContent = card.q;
+      document.getElementById('fc-answer').textContent = card.a;
+      document.getElementById('fc-hint').textContent = card.hint;
+
+      const inner = document.getElementById('flashcard-inner');
+      inner.classList.toggle('is-flipped', state.fcFlipped);
+    }
+
+    function renderQuizQuestion() {
+      const item = QUIZ_DATA[state.quizIndex];
+      state.quizAnswered = false;
+      document.getElementById('quiz-score').textContent = `${state.quizScore} / ${QUIZ_DATA.length}`;
+      document.getElementById('quiz-question').textContent = `${state.quizIndex + 1}. ${item.q}`;
+      document.getElementById('quiz-feedback').classList.add('hidden');
+      document.getElementById('btn-quiz-next').classList.add('hidden');
+
+      const opts = document.getElementById('quiz-options');
+      opts.innerHTML = '';
+      item.options.forEach((optText, i) => {
+        const b = document.createElement('button');
+        b.className = 'w-full text-left px-3 py-2 rounded-xl bg-black/50 hover:bg-anahuac-purpleLight/60 border border-anahuac-gray/70 text-[11px] text-gray-100 transition-all';
+        b.textContent = optText;
+        b.addEventListener('click', () => {
+          if (state.quizAnswered) return;
+          state.quizAnswered = true;
+          const fb = document.getElementById('quiz-feedback');
+          fb.classList.remove('hidden');
+          if (i === item.correct) {
+            state.quizScore++;
+            b.className = 'w-full text-left px-3 py-2 rounded-xl bg-green-600/80 border border-green-400 text-[11px] font-bold text-white';
+            fb.innerHTML = `<span class="text-green-400 font-bold"><i class="fa-solid fa-circle-check mr-1"></i>${item.exp}</span>`;
+            playTone(680, 0.1, 'triangle', 0.07);
+          } else {
+            b.className = 'w-full text-left px-3 py-2 rounded-xl bg-red-600/70 border border-red-400 text-[11px] text-white';
+            fb.innerHTML = `<span class="text-anahuac-orange font-bold"><i class="fa-solid fa-circle-xmark mr-1"></i>Revisa el concepto:</span> ${item.exp}`;
+            playTone(240, 0.12, 'sawtooth', 0.05);
+          }
+          document.getElementById('quiz-score').textContent = `${state.quizScore} / ${QUIZ_DATA.length}`;
+          const nextBtn = document.getElementById('btn-quiz-next');
+          nextBtn.classList.remove('hidden');
+          nextBtn.innerHTML = state.quizIndex < QUIZ_DATA.length - 1
+            ? 'Siguiente Pregunta <i class="fa-solid fa-arrow-right ml-1"></i>'
+            : 'Reiniciar Evaluación <i class="fa-solid fa-rotate-right ml-1"></i>';
+        });
+        opts.appendChild(b);
+      });
+    }
+
+    function startNewSpatialChallenge() {
+      // Generar un objetivo 100% alcanzable evaluando una configuración aleatoria válida del UR5e
+      const randQ = [
+        Math.round((Math.random() * 140 - 70) / 5) * 5,
+        Math.round((-40 - Math.random() * 75) / 5) * 5,
+        Math.round((30 + Math.random() * 85) / 5) * 5,
+        -90, -90, 0
+      ];
+      let acc = new THREE.Matrix4().identity();
+      for (let i = 0; i < 6; i++) {
+        const p = UR5E_DH[i];
+        acc.multiply(computeDHMatrix(THREE.MathUtils.degToRad(randQ[i]), p.d, p.a, p.alpha));
+      }
+      state.challengeTargetLocal.setFromMatrixPosition(acc);
+      state.challengeActive = true;
+      state.challengeSolved = false;
+
+      challengeTargetMesh.position.copy(state.challengeTargetLocal);
+      challengeTargetMesh.visible = true;
+
+      document.getElementById('challenge-telemetry').classList.remove('hidden');
+      document.getElementById('challenge-status').textContent = 'En curso';
+      document.getElementById('challenge-status').className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-anahuac-orange text-white';
+      document.getElementById('target-xyz-label').textContent =
+        `${(state.challengeTargetLocal.x * 1000).toFixed(0)}, ${(state.challengeTargetLocal.y * 1000).toFixed(0)}, ${(state.challengeTargetLocal.z * 1000).toFixed(0)}`;
+
+      applyKinematicsTo3D();
+      showToast('Objetivo 3D generado en el espacio de trabajo del UR5e.');
+    }
+
+    function toggleFramesOption() {
+      state.showFrames = !state.showFrames;
+      const chk = document.getElementById('chk-frames');
+      if (chk) chk.checked = state.showFrames;
+      applyKinematicsTo3D();
+    }
+
+    function updateDemoBtnLabel() {
+      const btn = document.getElementById('btn-demo-anim');
+      if (!btn) return;
+      btn.innerHTML = state.isDemoAnimating
+        ? '<i class="fa-solid fa-pause mr-1"></i>Pausar'
+        : '<i class="fa-solid fa-play mr-1"></i>Animación';
+      btn.classList.toggle('bg-anahuac-orange', state.isDemoAnimating);
+    }
+
+    /* Utilidades de Modal y Toast (Reemplaza cualquier alert/confirm) */
+    function showModal(title, htmlBody, showPreviewBtn = false) {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-body').innerHTML = htmlBody;
+      document.getElementById('btn-modal-secondary').classList.toggle('hidden', !showPreviewBtn);
+      const modal = document.getElementById('custom-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function hideModal() {
+      const modal = document.getElementById('custom-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const box = document.getElementById('toast-box');
+      document.getElementById('toast-msg').textContent = msg;
+      box.classList.remove('opacity-0', '-translate-y-2');
+      box.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        box.classList.add('opacity-0', '-translate-y-2');
+        box.classList.remove('opacity-100', 'translate-y-0');
+      }, 2800);
+    }
+
+    /* =========================================================================
+       10. ENLACE DE TODOS LOS EVENTOS DE INTERFAZ
+       ========================================================================= */
+    function bindUIEvents() {
+      // Cerrar automáticamente paneles en pantallas móviles al iniciar para vista limpia
+      if (window.innerWidth < 960) {
+        document.getElementById('drawer-left').classList.remove('open');
+        document.getElementById('drawer-right').classList.remove('open');
+      }
+
+      // Drawers Izquierdo (Hamburguesa) y Derecho
+      document.getElementById('btn-toggle-left').addEventListener('click', () => {
+        document.getElementById('drawer-left').classList.toggle('open');
+      });
+      document.getElementById('btn-close-left').addEventListener('click', () => {
+        document.getElementById('drawer-left').classList.remove('open');
+      });
+      document.getElementById('btn-toggle-right').addEventListener('click', () => {
+        document.getElementById('drawer-right').classList.toggle('open');
+      });
+      document.getElementById('btn-close-right').addEventListener('click', () => {
+        document.getElementById('drawer-right').classList.remove('open');
+      });
+
+      // Botones VR y MR
+      document.getElementById('btn-enter-vr').addEventListener('click', () => launchXRMode('immersive-vr'));
+      document.getElementById('btn-enter-mr').addEventListener('click', () => launchXRMode('immersive-ar'));
+
+      // Pestañas de módulos izquierdos
+      document.querySelectorAll('.mod-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = btn.dataset.module;
+          state.activeModule = target;
+          document.querySelectorAll('.mod-tab').forEach(b => {
+            const active = b.dataset.module === target;
+            b.className = active
+              ? 'mod-tab px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all bg-anahuac-orange text-white'
+              : 'mod-tab px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all bg-anahuac-purpleDark/80 text-anahuac-lilac hover:bg-anahuac-purpleLight/70';
+          });
+          document.querySelectorAll('.module-section').forEach(sec => {
+            sec.classList.toggle('hidden', sec.id !== `mod-${target}`);
+          });
+          playTone(500, 0.04, 'sine', 0.03);
+        });
+      });
+
+      // Pestañas del panel derecho
+      document.querySelectorAll('.rtab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = btn.dataset.rtab;
+          document.querySelectorAll('.rtab-btn').forEach(b => {
+            const active = b.dataset.rtab === target;
+            b.className = active
+              ? 'rtab-btn flex-1 py-1.5 px-2 rounded-xl text-xs font-bold bg-anahuac-orange text-white transition-all'
+              : 'rtab-btn flex-1 py-1.5 px-2 rounded-xl text-xs font-bold bg-black/40 text-anahuac-lilac hover:bg-anahuac-purpleLight/50 transition-all';
+          });
+          document.querySelectorAll('.rtab-section').forEach(sec => {
+            sec.classList.toggle('hidden', sec.id !== `rtab-${target}`);
+          });
+        });
+      });
+
+      // Acordeones desplegables (tipo hamburguesa)
+      document.querySelectorAll('.accordion-trigger').forEach(trigger => {
+        trigger.addEventListener('click', () => {
+          const content = document.getElementById(trigger.dataset.target);
+          const icon = trigger.querySelector('.fa-chevron-down');
+          if (!content) return;
+          content.classList.toggle('open');
+          if (icon) icon.style.transform = content.classList.contains('open') ? 'rotate(180deg)' : 'rotate(0deg)';
+        });
+      });
+
+      // Navegación de Pasos D-H
+      document.getElementById('btn-prev-step').addEventListener('click', () => {
+        if (state.activeStep > 0) setProcedureStep(state.activeStep - 1);
+      });
+      document.getElementById('btn-next-step').addEventListener('click', () => {
+        if (state.activeStep < PROCEDURE_STEPS.length - 1) setProcedureStep(state.activeStep + 1);
+      });
+      document.getElementById('btn-step-demo-pose').addEventListener('click', () => {
+        const step = PROCEDURE_STEPS[state.activeStep];
+        state.isDemoAnimating = false;
+        updateDemoBtnLabel();
+        state.jointsDeg = [...step.pose];
+        syncJointSliderReadouts();
+        applyKinematicsTo3D();
+        showToast(`Enfocando pose ilustrativa · ${step.badge}`);
+      });
+
+      // Nodos del Organizador Gráfico
+      document.querySelectorAll('.org-node').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const info = ORG_NODES[btn.dataset.node];
+          if (!info) return;
+          document.getElementById('org-detail-title').textContent = info.title;
+          document.getElementById('org-detail-body').textContent = info.body;
+          document.getElementById('org-detail-math').textContent = info.math;
+          playTone(580, 0.05, 'sine', 0.04);
+        });
+      });
+
+      // Flashcards
+      document.getElementById('flashcard-inner').addEventListener('click', () => {
+        state.fcFlipped = !state.fcFlipped;
+        renderFlashcard();
+        playTone(state.fcFlipped ? 640 : 480, 0.05, 'sine', 0.04);
+      });
+      document.getElementById('btn-fc-prev').addEventListener('click', () => {
+        state.fcFlipped = false;
+        state.fcIndex = (state.fcIndex - 1 + state.fcDeck.length) % state.fcDeck.length;
+        renderFlashcard();
+      });
+      document.getElementById('btn-fc-next').addEventListener('click', () => {
+        state.fcFlipped = false;
+        state.fcIndex = (state.fcIndex + 1) % state.fcDeck.length;
+        renderFlashcard();
+      });
+      document.getElementById('btn-fc-shuffle').addEventListener('click', () => {
+        state.fcFlipped = false;
+        state.fcDeck = [...FLASHCARDS].sort(() => Math.random() - 0.5);
+        state.fcIndex = 0;
+        renderFlashcard();
+        showToast('Flashcards mezcladas aleatoriamente');
+      });
+
+      // Quiz y Reto Espacial 3D
+      document.getElementById('btn-toggle-challenge').addEventListener('click', startNewSpatialChallenge);
+      document.getElementById('btn-quiz-next').addEventListener('click', () => {
+        if (state.quizIndex < QUIZ_DATA.length - 1) {
+          state.quizIndex++;
+        } else {
+          state.quizIndex = 0;
+          state.quizScore = 0;
+        }
+        renderQuizQuestion();
+      });
+
+      // Presets, Animación y Capas Visuales
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => applyPreset(btn.dataset.preset));
+      });
+      document.getElementById('btn-demo-anim').addEventListener('click', () => {
+        state.isDemoAnimating = !state.isDemoAnimating;
+        updateDemoBtnLabel();
+      });
+
+      document.getElementById('chk-frames').addEventListener('change', (e) => {
+        state.showFrames = e.target.checked;
+        applyKinematicsTo3D();
+      });
+      document.getElementById('chk-dims').addEventListener('change', (e) => {
+        state.showDims = e.target.checked;
+        applyKinematicsTo3D();
+      });
+      document.getElementById('chk-trail').addEventListener('change', (e) => {
+        state.showTrail = e.target.checked;
+        applyKinematicsTo3D();
+      });
+      document.getElementById('chk-xrpanel').addEventListener('change', (e) => {
+        state.showXRPanelOnPC = e.target.checked;
+        xrPanelGroup.visible = state.showXRPanelOnPC || renderer.xr.isPresenting;
+        drawSpatialXRPanel();
+      });
+      document.getElementById('btn-preview-xrpanel').addEventListener('click', () => {
+        state.showXRPanelOnPC = !state.showXRPanelOnPC;
+        document.getElementById('chk-xrpanel').checked = state.showXRPanelOnPC;
+        xrPanelGroup.visible = state.showXRPanelOnPC;
+        drawSpatialXRPanel();
+        showToast(state.showXRPanelOnPC ? 'Panel Holográfico 3D visible (puedes hacer clic en él)' : 'Panel 3D XR oculto');
+      });
+      document.getElementById('btn-clear-trail').addEventListener('click', () => {
+        tcpTrailPositions = [];
+        tcpTrailLine.geometry.setDrawRange(0, 0);
+        showToast('Trayectoria TCP reiniciada');
+      });
+
+      // Selector de Matriz 4x4
+      document.getElementById('matrix-selector').addEventListener('change', (e) => {
+        state.activeMatrixKey = e.target.value;
+        updateMatrixUI();
+      });
+
+      // Modal
+      document.getElementById('btn-modal-close').addEventListener('click', hideModal);
+      document.getElementById('btn-modal-ok').addEventListener('click', hideModal);
+      document.getElementById('btn-modal-secondary').addEventListener('click', () => {
+        hideModal();
+        state.showXRPanelOnPC = true;
+        document.getElementById('chk-xrpanel').checked = true;
+        xrPanelGroup.visible = true;
+        drawSpatialXRPanel();
+        showToast('Vista previa del Panel 3D XR activada');
+      });
+    }
+
+    /* =========================================================================
+       11. INICIALIZACIÓN PRINCIPAL Y BUCLE DE RENDERIZADO (60 FPS / 90 Hz XR)
+       ========================================================================= */
+    function initScene() {
+      const container = document.getElementById('viewport-container');
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x090710);
+
+      camera = new THREE.PerspectiveCamera(48, container.clientWidth / container.clientHeight, 0.05, 50);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(container.clientWidth, container.clientHeight);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.xr.enabled = true; // Habilita WebXR (VR & MR Passthrough)
+      container.appendChild(renderer.domElement);
+
+      clock = new THREE.Clock();
+
+      // Iluminación de estudio limpia para resaltar aluminio y acentos UR/Anáhuac
+      const hemi = new THREE.HemisphereLight(0xf3ebff, 0x261d38, 0.95);
+      scene.add(hemi);
+
+      const dirLight = new THREE.DirectionalLight(0xffffff, 1.15);
+      dirLight.position.set(2.5, 4.2, 2.8);
+      dirLight.castShadow = true;
+      dirLight.shadow.mapSize.set(1024, 1024);
+      scene.add(dirLight);
+
+      const rimLight = new THREE.DirectionalLight(0xcdb9ef, 0.55);
+      rimLight.position.set(-2.5, 2.0, -2.2);
+      scene.add(rimLight);
+
+      const accentLight = new THREE.PointLight(0xFF5900, 0.55, 6);
+      accentLight.position.set(1.2, 1.8, 1.2);
+      scene.add(accentLight);
+
+      buildLabEnvironment();
+      buildUR5eReplica();
+      buildSpatialXRPanel();
+      setupXRControllers();
+      setupDesktopControls();
+
+      // Redimensionamiento responsivo
+      window.addEventListener('resize', () => {
+        if (renderer.xr.isPresenting) return;
+        const w = container.clientWidth;
+        const h = container.clientHeight;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+      });
+    }
+
+    /** Procesa interacción con controladores Meta Quest 3 en cada fotograma XR */
+    function updateXRInteraction(dt) {
+      if (!renderer.xr.isPresenting) return;
+
+      // 1. Hover láser sobre el panel holográfico 3D
+      let hovered = null;
+      [xrController0, xrController1].forEach(ctrl => {
+        if (!ctrl) return;
+        xrTempMatrix.identity().extractRotation(ctrl.matrixWorld);
+        xrRaycaster.ray.origin.setFromMatrixPosition(ctrl.matrixWorld);
+        xrRaycaster.ray.direction.set(0, 0, -1).applyMatrix4(xrTempMatrix);
+        const res = hitTestXRPanel(xrRaycaster);
+        if (res && res.button) hovered = res.button.id;
+      });
+      if (hovered !== xrHoveredButtonId) {
+        xrHoveredButtonId = hovered;
+        drawSpatialXRPanel();
+      }
+
+      // 2. Joysticks de los controladores Touch Plus para rotar el robot o ajustar altura en MR
+      const session = renderer.xr.getSession();
+      if (session && session.inputSources) {
+        for (const src of session.inputSources) {
+          if (src.gamepad && src.gamepad.axes && src.gamepad.axes.length >= 4) {
+            const axX = src.gamepad.axes[2];
+            const axY = src.gamepad.axes[3];
+            if (Math.abs(axX) > 0.2) {
+              robotRootGroup.rotation.y += axX * dt * 1.4;
+            }
+            if (Math.abs(axY) > 0.2 && state.xrMode === 'mr') {
+              robotRootGroup.position.y = THREE.MathUtils.clamp(robotRootGroup.position.y - axY * dt * 0.45, 0.2, 1.5);
+            }
+          }
+        }
+      }
+    }
+
+    function renderLoop() {
+      const dt = Math.min(clock.getDelta(), 0.05);
+
+      // Animación cinemática demostrativa fluida
+      if (state.isDemoAnimating) {
+        state.demoTime += dt;
+        const t = state.demoTime;
+        state.jointsDeg[0] = Math.sin(t * 0.55) * 65;
+        state.jointsDeg[1] = -75 + Math.sin(t * 0.85) * 28;
+        state.jointsDeg[2] = 85 + Math.cos(t * 0.95) * 32;
+        state.jointsDeg[3] = -105 + Math.sin(t * 1.1) * 25;
+        state.jointsDeg[4] = -90 + Math.cos(t * 0.75) * 35;
+        state.jointsDeg[5] = (t * 45) % 360 - 180;
+        syncJointSliderReadouts();
+        applyKinematicsTo3D();
+      }
+
+      // Rotar suavemente la esfera objetivo del Reto Espacial 3D
+      if (challengeTargetMesh && challengeTargetMesh.visible) {
+        challengeTargetMesh.rotation.z += dt * 1.4;
+        challengeTargetMesh.rotation.x += dt * 0.8;
+      }
+
+      // Actualizar cámara orbital en modo PC
+      if (!renderer.xr.isPresenting) {
+        orbit.theta  += (orbit.targetTheta  - orbit.theta)  * 0.12;
+        orbit.phi    += (orbit.targetPhi    - orbit.phi)    * 0.12;
+        orbit.radius += (orbit.targetRadius - orbit.radius) * 0.12;
+
+        camera.position.set(
+          orbit.target.x + orbit.radius * Math.sin(orbit.phi) * Math.sin(orbit.theta),
+          orbit.target.y + orbit.radius * Math.cos(orbit.phi),
+          orbit.target.z + orbit.radius * Math.sin(orbit.phi) * Math.cos(orbit.theta)
+        );
+        camera.lookAt(orbit.target);
+      } else {
+        updateXRInteraction(dt);
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    /* Arranque seguro tras window.onload */
+    window.onload = function () {
+      try {
+        initScene();
+        buildJointSlidersUI();
+        buildDHTableUI();
+        bindUIEvents();
+        setProcedureStep(0);
+        renderFlashcard();
+        renderQuizQuestion();
+        renderer.setAnimationLoop(renderLoop);
+      } catch (err) {
+        console.error('Error al inicializar el laboratorio UR5e:', err);
+        showModal('Error de inicialización WebGL', `<p>No se pudo inicializar el motor 3D: ${err.message}</p>`, false);
+      }
+    };
+  </script>
+</body>
+</html>
